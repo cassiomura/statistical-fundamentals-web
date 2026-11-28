@@ -31,6 +31,11 @@
  * Restore) and its line says something over the dock's edge only when there is something to say. On a touch screen a
  * long press shows the tooltip of what is pressed (never a slider's or a field's; the figure has none), a tap that of a
  * measure or of the foot's line.
+ * A step's small window (gui/popover.py; step 3's sensitivity): a button under the received card in the place of the
+ * rule (a phone's among the dock's chips), opens it (the bridge draws its content once asked, op "popover"; a ring turns
+ * meanwhile), at the button's right over the figure on the desktop, centred on a phone; a press outside (taken),
+ * Escape, the button, the focus leaving it, a step or a language change close it; its link "View code" opens the code
+ * panel on the reading it names.
  * No grey line stands anywhere: why the filled command cannot be pressed is its tooltip, what a verdict lacks the status
  * line's. Every text comes from the catalogs (texts.json); what is kept between visits (the language, the mode, the
  * benches a student passed, the sound) is in localStorage.
@@ -108,8 +113,15 @@
     passed: (item) => !!item.passed,                                // a bench's and a cover card's
     passedText: (item) => item.passed_text || "",
     sizeBlocks: "blocks",                                           // the request's size.blocks = {key: [width, height]}
-    op: { onward: "onward", reveal: "reveal", blockPointer: "block_pointer", blockPress: "block_press", blockScroll: "block_scroll" },
+    // a step's small window: {key, label, tip, mark, enabled, why, ready, width, height, reading, code_tip, link, said}
+    popover: (lab) => lab.popover || null,
+    popoverMeta: (meta) => (meta && meta.popover) || null,          // {key, width, height, ratio, pixel_width, pixel_height}
+    popoverPixels: (pixels, key) => pixels["popover:" + key] || null,   // among the blocks' (bridge.POPOVER_PIXELS)
+    op: { onward: "onward", reveal: "reveal", blockPointer: "block_pointer", blockPress: "block_press", blockScroll: "block_scroll",
+          popover: "popover", code: "code" },
   };
+  const POPOVER_BESIDE = 10, POPOVER_UNDER = 6, POPOVER_EDGE = 8;   // gui/popover.BESIDE, UNDER, EDGE
+  const UNDER_CARD = 8;                  // gui/popover.UNDER_CARD: from the received card's foot to the button
   const QR_LIBRARY = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
   const QR_INTEGRITY = "sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==";
   const STAGES = ["python", "numpy", "matplotlib", "app", "cover"];
@@ -380,6 +392,7 @@
     view: null, screen: null, layout: null, signature: null, panel: "plane", meta: null, barSignature: null,
     nodes: {}, codeFunction: 0, codeShown: null, codeReadingKey: null, codeData: null, needImage: true, needBlocks: false,
     coverShown: false, entered: null, snapped: false,
+    popover: null,                       // the small window open: {key, drawn}, or null
   };
 
   // A screen or a step that comes enters (style.css: .enter, .first; the motion the reader allows): the class is put on
@@ -641,6 +654,7 @@
     page.entered = null;
     page.signature = null;
     page.nodes = {};
+    page.popover = null;                                             // a small window is the bench's: gone with it
     closeCode();
     const cover = view.cover;
     const focused = document.activeElement;                          // the mode chosen by the arrows: the focus stays on the switch
@@ -888,10 +902,12 @@
     const layout = arrangementOf();
     const signature = [bench.key, bench.step_key, view.language, view.mode, layout,
                        bench.lab.controls.map((c) => c.key + ":" + c.kind).join(",")].join("|");
-    let built = false;
+    let built = false, windowFocused = false;
     const step = bench.key + "|" + bench.step_key;
     if (page.screen !== "bench" || signature !== page.signature) {
       const entering = page.screen !== "bench" || page.entered !== step;   // a screen or a step that comes: not a language, a turn
+      const old = page.nodes, active = document.activeElement;      // the small window open held the focus (the review's 4)
+      windowFocused = !!(page.popover && old.popover && (old.popover.contains(active) || active === old.popButton));
       page.layout = layout;
       buildBench(view);
       page.signature = signature;
@@ -901,6 +917,12 @@
       built = true;
     }
     updateBench(view);
+    if (windowFocused) {                                            // built again without it: the focus on its button, or
+      const button = page.nodes.popButton;                          // the step's pill where the step has none
+      const pill = document.querySelector("#bar .pill.current");
+      if (button && !button.hidden) button.focus({ preventScroll: true });
+      else if (pill) pill.focus({ preventScroll: true });
+    }
     if (built && page.layout === "desktop" && !(meta && meta.width)) {   // the figure's box reserved at once: nothing moves
       const room = stageRoom();                                     // when the picture comes
       page.nodes.figureBox.style.width = room.width + "px";
@@ -919,6 +941,7 @@
       if (done && done.size) page.blocksAsked = done.size[WIRE.sizeBlocks] || null;
       drawBlocks(WIRE.blockMeta(meta), blockPixels);
     }
+    drawPopover(WIRE.popoverMeta(meta), blockPixels, done);
     if (page.nodes.blockCards) {                                    // a block on show with no picture yet: the next asks for all
       page.needBlocks = Object.values(page.nodes.blockCards).some((card) => !card.node.hidden && !card.holder.hidden && !card.canvas.width);
     }
@@ -973,6 +996,7 @@
     nodes.cardHeading = el("div", { class: "card-heading" });
     nodes.cardRows = el("div", { class: "card-rows" });
     nodes.card = el("div", { class: "card" }, nodes.cardHeading, nodes.cardRows);
+    buildPopover();                                                 // a step's small window: its chip on the card, the window
     const body = el("div", { class: "column-body" });
     // the view's band of a bench of more than two inputs stands over the figure on the desktop (ViewBand), its controls
     // and its chip out of the column; on a phone they stay in the dock, where they fit
@@ -1030,6 +1054,7 @@
       if (reveal) ask(WIRE.op.reveal, { on: !reveal.checked });
     } }, icon((WIRE.reveal(lab) && WIRE.reveal(lab).mark) || REVEAL_MARK, "mark"), nodes.revealLabel);
     if (!desktop) chips.append(nodes.reveal);                       // a phone's plan keeps no box for it: among the chips
+    if (!desktop) chips.append(nodes.popButton);                    // a phone's card is behind "i": the small window's button too
     // the busy note: on the desktop in the bar (drawBench puts it there), never over the figure; on a phone over its box
     nodes.busy = el("div", { class: "busy-note", "aria-hidden": "true" }, text("web.busy"));
     nodes.figureBox = el("div", { class: "figure-box" }, desktop ? nodes.reveal : null, nodes.canvas, nodes.keys, nodes.alert);   // Show f: before the figure for the keyboard
@@ -1040,7 +1065,7 @@
     nodes.code = el("aside", { class: "code-panel", hidden: true });
     const benchNode = page.layout === "portrait" ? phoneBench(lab, title, body)
                     : page.layout === "compact" ? landscapeBench(lab, title, body) : workbench(lab, title, body);
-    document.getElementById("screen").replaceChildren(benchNode);
+    document.getElementById("screen").replaceChildren(benchNode, nodes.popScrim, nodes.popover);   // over the bench, never in it
     nodes.bench = benchNode;
     wireFigure(nodes.canvas);
     if (observer) observer.disconnect();                            // the nodes of the bench built before are gone
@@ -1075,7 +1100,8 @@
   function workbench(lab, title, body) {
     const nodes = page.nodes;
     nodes.slot = el("div", { class: "card-slot" }, nodes.card);
-    const head = el("div", { class: "column-head" }, title, nodes.slot, el("div", { class: "rule" }));
+    nodes.rule = el("div", { class: "rule" });
+    const head = el("div", { class: "column-head" }, title, nodes.slot, nodes.rule);
     const foot = el("div", { class: "column-foot" }, nodes.status);
     if (nodes.filled) foot.append(nodes.filled);
     foot.append(nodes.next);
@@ -1087,7 +1113,7 @@
       nodes.links.append(button);
     }
     foot.append(nodes.links);
-    const column = el("aside", { class: "column" }, head, body, foot);
+    const column = el("aside", { class: "column" }, head, nodes.popButton, body, foot);   // step 3's button: the rule's place
     nodes.column = column;
     nodes.body = body;
     body.addEventListener("scroll", () => fold(body, false), { passive: true });   // more under its edge: the edge fades
@@ -1486,6 +1512,7 @@
     const nodes = page.nodes;
     fillCard(nodes.cardHeading, nodes.cardRows, lab.card);
     nodes.card.hidden = !(lab.card.heading || lab.card.rows.length);
+    updatePopover(lab);
     for (const control of lab.controls) updateControl(control, lab);
     for (const action of commandsOf(lab)) updateCommand(action);
     if (nodes.stageName) {
@@ -1739,6 +1766,270 @@
     nodes.reveal.style.height = tall + "px";
     nodes.reveal.style.left = Math.max(0, Math.round(x + wide - nodes.reveal.offsetWidth)) + "px";
     nodes.reveal.style.top = Math.max(0, Math.round(top - (page.meta.top || 0))) + "px";
+  }
+
+  // ---------------------------------------------------------------- a step's small window (gui/popover.py)
+  // Its button (PopoverButton) stands under the received card in the place of the rule, in step 3 (the owner's
+  // 2026-11-28; on a phone, whose card is behind "i", among the dock's chips, as "Show f"): as wide as the card, as tall
+  // as step 1's sampling options (segmentHeight), UNDER_CARD under the card; the rule is not drawn in step 3 and the
+  // controls stand under the button by the column's spacing between groups (placeButton), never higher than in steps 1, 2; the
+  // title, the slot and the foot do not move. A quiet command, its icon before its name, its tooltip the window's or,
+  // disabled, why it cannot open (aria-disabled: still reached, and it says why). Pressed, the window (PopoverCard) opens: a card one tone lighter than the cards (--hover:
+  // panels.POPOVER_TONE), the lab's figure drawn by the bridge once asked (op "popover"; a ring turns until it comes) and
+  // the link "View code"; at the button's right over the figure on the desktop, its top at the button's (clear of the
+  // column; under the card where it has no room at the right), centred on a phone and never wider than the screen (its
+  // figure scaled down to fit). A press outside lands on a clear layer over the page and is taken (it does nothing
+  // else, even released outside the browser); Escape, the button and the focus leaving it close it too, and a step, a
+  // language or the cover builds the bench again without it (the focus then on the new button, or the step's pill).
+  // The focus goes to its link as it opens, back to the button as it closes.
+  function buildPopover() {
+    const nodes = page.nodes;
+    page.popover = null;
+    nodes.popMark = null;
+    nodes.popLabel = el("span", { class: "chip-label" });
+    nodes.popButton = el("button", { class: "card-command", type: "button", hidden: true, "aria-haspopup": "dialog", "aria-expanded": "false",
+                                     "aria-controls": "lab-popover", onclick: togglePopover }, nodes.popLabel);
+    const keyed = () => nodes.popButton.classList.remove("pointed");  // the keyboard's again: its ring where it lands
+    nodes.popButton.addEventListener("keydown", keyed);
+    nodes.popButton.addEventListener("blur", keyed);
+    nodes.popCanvas = el("canvas", { class: "popover-figure", "aria-hidden": "true", hidden: true });
+    nodes.popWait = el("span", { class: "popover-wait", "aria-hidden": "true" });
+    nodes.popPlot = el("div", { class: "popover-plot" }, nodes.popCanvas, nodes.popWait);
+    nodes.popSaid = el("p", { class: "visually-hidden", id: "lab-popover-said" });   // what it shows, as names and numbers
+    nodes.popLink = el("button", { class: "link popover-link", type: "button", onclick: popoverCode });
+    nodes.popover = el("div", { class: "popover", id: "lab-popover", role: "dialog", tabindex: "-1", "aria-describedby": "lab-popover-said",
+                                hidden: true }, nodes.popPlot, nodes.popSaid, el("div", { class: "popover-foot" }, nodes.popLink));
+    // the focus leaving it (Tab past its link, Shift+Tab out of it, another window): closed, as the desktop's popup
+    nodes.popover.addEventListener("focusout", (event) => {
+      const to = event.relatedTarget;
+      if (page.popover && !(to && (nodes.popover.contains(to) || to === nodes.popButton))) closePopover(false);
+    });
+    // the layer that takes a press outside the window: closed on the press, the layer gone once the press is lifted,
+    // wherever it is lifted (the press captured: a release outside the browser still reaches it)
+    nodes.popScrim = el("div", { class: "popover-scrim", "aria-hidden": "true", hidden: true });
+    const lift = () => { nodes.popScrim.hidden = true; };
+    nodes.popScrim.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      try { nodes.popScrim.setPointerCapture(event.pointerId); } catch (error) { /* a pointer gone already */ }
+      closePopover(true, true, true);
+    });
+    nodes.popScrim.addEventListener("pointerup", lift);
+    nodes.popScrim.addEventListener("pointercancel", lift);
+    nodes.popScrim.addEventListener("lostpointercapture", lift);
+    nodes.popScrim.addEventListener("wheel", () => closePopover(false), { passive: true });   // the wheel outside: closed
+  }
+
+  function updatePopover(lab) {
+    const nodes = page.nodes, button = nodes.popButton, popover = WIRE.popover(lab);
+    if (!button) return;
+    const shown = !!popover && !nodes.card.hidden;
+    button.hidden = !shown;
+    if (nodes.rule) nodes.rule.hidden = shown;                      // the button in the rule's place, in step 3
+    placeButton();
+    if (!shown) {
+      closePopover(false);
+      return;
+    }
+    if (nodes.popMark !== popover.mark) {                           // its icon before its name, never alone
+      const old = button.querySelector(".icon");
+      if (old) old.remove();
+      if (popover.mark) button.prepend(icon(popover.mark, "mark"));
+      nodes.popMark = popover.mark;
+    }
+    nodes.popLabel.textContent = popover.label;
+    button.classList.toggle("disabled", !popover.enabled);
+    button.setAttribute("aria-disabled", popover.enabled ? "false" : "true");
+    setTip(button, popover.enabled ? popover.tip : popover.why);   // disabled: why, as its tooltip and description
+    if (!popover.enabled || (page.popover && page.popover.key !== popover.key)) closePopover(false);
+  }
+
+  // The height of step 1's sampling options on this page (a probe of that control, its three options laid out by
+  // fitSegments' rule in the column), kept by language: the button is as tall.
+  function segmentHeight() {
+    const nodes = page.nodes;
+    const key = language + "|" + window.innerHeight;
+    if (page.segmentHeight && page.segmentHeight.key === key) return page.segmentHeight.height;
+    const names = ["free", "mc", "lhs"];
+    const row = el("div", { class: "segmented column-segmented marked", "aria-hidden": "true" });
+    const buttons = names.map((name) => el("button", { class: "segment", type: "button", tabindex: "-1" }, icon(name, "mark"),
+      el("span", { class: "segment-text" }, el("span", { class: "segment-name" }, text("lab.lhs.method." + name)), el("span", { class: "segment-lock" }))));
+    row.append(...buttons);
+    const probe = el("div", { class: "control probe-control", "aria-hidden": "true" }, row);
+    nodes.body.append(probe);
+    for (const way of ["", "over", "stacked"]) {
+      row.classList.remove("over", "stacked");
+      if (way) row.classList.add(way);
+      const tops = buttons.map((button) => button.offsetTop);
+      if (way === "stacked" || Math.max(...tops) - Math.min(...tops) < 2) break;
+    }
+    const height = Math.round(buttons[0].getBoundingClientRect().height);
+    probe.remove();
+    page.segmentHeight = { key, height };
+    return height;
+  }
+
+  // On the desktop, in step 3: the button UNDER_CARD under the card (into the slot's room under step 3's card, a row
+  // shorter than the slot: the sampling and N on one row), as tall as the sampling's options, the controls under it by
+  // the column's own spacing between groups (the body's gap: the body's top padding and the rest), never higher than in
+  // steps 1 and 2.
+  function placeButton() {
+    const nodes = page.nodes, button = nodes.popButton;
+    if (!button || page.layout !== "desktop" || button.hidden || !nodes.slot || !nodes.slot.isConnected) {
+      if (button) button.style.cssText = "";
+      return;
+    }
+    const tall = segmentHeight();
+    const card = nodes.card.getBoundingClientRect(), slot = nodes.slot.getBoundingClientRect();
+    const style = getComputedStyle(nodes.body);
+    const air = parseFloat(style.paddingTop) || 0, gap = parseFloat(style.rowGap) || 0;   // the body's top and its spacing
+    const over = parseFloat(getComputedStyle(nodes.rule).marginTop) || 0;          // the rule's air over it (steps 1 and 2)
+    const top = Math.round(card.bottom + UNDER_CARD - slot.bottom);
+    const under = Math.max(gap - air, over + 1 - top - tall);          // never higher than the rule's band puts them
+    button.style.height = tall + "px";
+    button.style.marginTop = top + "px";
+    button.style.marginBottom = under + "px";
+  }
+
+  function togglePopover(event) {
+    const lab = page.view && page.view.bench && page.view.bench.lab;
+    const popover = lab ? WIRE.popover(lab) : null;
+    if (page.popover) {
+      closePopover(true, false, !!(event && event.detail));
+      return;
+    }
+    if (!popover) return;
+    if (!popover.enabled) {                                         // it cannot open: it says why
+      showTipOf(page.nodes.popButton, true);
+      return;
+    }
+    openPopover(popover);
+  }
+
+  function openPopover(popover) {
+    const nodes = page.nodes;
+    hideTip();
+    page.popover = { key: popover.key, size: [popover.width, popover.height], drawn: false };
+    nodes.popButton.setAttribute("aria-expanded", "true");
+    nodes.popover.setAttribute("aria-label", popover.label);
+    nodes.popover.setAttribute("aria-busy", "true");
+    nodes.popSaid.textContent = "";
+    nodes.popLink.textContent = popover.link;
+    nodes.popLink.hidden = !popover.reading;
+    setTip(nodes.popLink, popover.code_tip || "");
+    nodes.popCanvas.hidden = true;                                  // the ring turns until the lab's figure comes
+    nodes.popWait.hidden = false;
+    sizePopover();
+    nodes.popScrim.classList.toggle("dim", page.layout !== "desktop");
+    nodes.popScrim.hidden = false;
+    nodes.popover.hidden = false;
+    placePopover();
+    (nodes.popLink.hidden ? nodes.popover : nodes.popLink).focus({ preventScroll: true });
+    ask(WIRE.op.popover, { key: popover.key });
+  }
+
+  // Closed: hidden, the button says so and, `refocus`, takes the focus back where the window or the button held it,
+  // ringed only when the keyboard closed it (`pointer`: a press did, PopoverCard.close_popover's keyboard False).
+  // `keepLayer`: a press outside is under way, its layer stays until the press is lifted (it takes the press whole).
+  function closePopover(refocus, keepLayer, pointer) {
+    const nodes = page.nodes;
+    if (!nodes.popover) return;
+    if (!keepLayer) nodes.popScrim.hidden = true;
+    if (!page.popover) return;
+    const active = document.activeElement;
+    const held = nodes.popover.contains(active) || active === nodes.popButton || active === document.body || !active;
+    page.popover = null;
+    nodes.popover.hidden = true;
+    nodes.popover.removeAttribute("aria-busy");
+    nodes.popButton.setAttribute("aria-expanded", "false");
+    if (refocus && held && !nodes.popButton.hidden && nodes.popButton.isConnected) {
+      nodes.popButton.classList.toggle("pointed", !!pointer);
+      nodes.popButton.focus({ preventScroll: true });
+    }
+  }
+
+  // The figure's box at its content's size in CSS pixels; on a phone scaled down to the screen's width (never wider).
+  function sizePopover() {
+    const nodes = page.nodes, [width, height] = page.popover.size;
+    const style = getComputedStyle(nodes.popover);
+    const insets = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+    const room = window.innerWidth - 2 * POPOVER_EDGE - insets;
+    page.popover.scale = page.layout === "desktop" ? 1 : Math.min(1, room / width);
+    nodes.popPlot.style.width = Math.floor(width * page.popover.scale) + "px";
+    nodes.popPlot.style.height = Math.floor(height * page.popover.scale) + "px";
+  }
+
+  // The lab's figure come (meta popover, its pixels among the blocks'): shown one drawn pixel to one pixel of the screen
+  // (a phone's scaled down to fit), its accessible description what it drew. A request for it that came back without it
+  // (its draw failed: the page shows the error) closes the window.
+  function drawPopover(meta, pixels, done) {
+    const nodes = page.nodes;
+    if (!page.popover || !nodes.popover) return;
+    const buffer = meta && meta.key === page.popover.key ? WIRE.popoverPixels(pixels, meta.key) : null;
+    if (!buffer) {
+      if (done && done.item.op === WIRE.op.popover && !page.popover.drawn) closePopover(true);
+      return;
+    }
+    const canvas = nodes.popCanvas;
+    if (canvas.width !== meta.pixel_width) canvas.width = meta.pixel_width;
+    if (canvas.height !== meta.pixel_height) canvas.height = meta.pixel_height;
+    canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(buffer), meta.pixel_width, meta.pixel_height), 0, 0);
+    page.popover.size = [meta.width, meta.height];
+    page.popover.ratio = meta.ratio || 1;
+    page.popover.drawn = true;
+    sizePopover();
+    canvas.hidden = false;
+    fitPopoverCanvas();
+    nodes.popWait.hidden = true;
+    nodes.popover.removeAttribute("aria-busy");
+    const lab = page.view && page.view.bench && page.view.bench.lab;
+    const popover = lab ? WIRE.popover(lab) : null;
+    nodes.popSaid.textContent = (popover && popover.said) || "";
+    placePopover();
+  }
+
+  // The figure drawn shown at its own density (one pixel drawn on one of the screen), or scaled to its box on a phone.
+  function fitPopoverCanvas() {
+    const nodes = page.nodes, canvas = nodes.popCanvas;
+    if (!page.popover || canvas.hidden || !canvas.width) return;
+    const whole = page.popover.scale === 1;
+    canvas.style.width = (whole ? canvas.width / page.popover.ratio : parseFloat(nodes.popPlot.style.width)) + "px";
+    canvas.style.height = (whole ? canvas.height / page.popover.ratio : parseFloat(nodes.popPlot.style.height)) + "px";
+  }
+
+  // Beside the button, to its right and over the figure, clear of the column, its top at the button's where it fits,
+  // else as high as it fits (PopoverCard.place); under the received card where it has no room at the right; centred on
+  // a phone; always inside the screen (EDGE in). Its figure then put on the screen's pixel grid (align).
+  function placePopover() {
+    const nodes = page.nodes;
+    if (!page.popover || !nodes.popover || nodes.popover.hidden) return;
+    const box = nodes.popover, width = box.offsetWidth, height = box.offsetHeight;
+    const right = window.innerWidth - POPOVER_EDGE, bottom = window.innerHeight - POPOVER_EDGE;
+    let left, top;
+    if (page.layout === "desktop" && !nodes.popButton.hidden) {
+      const anchor = nodes.popButton.getBoundingClientRect();
+      left = anchor.right + POPOVER_BESIDE;
+      if (nodes.column) left = Math.max(left, nodes.column.getBoundingClientRect().right + POPOVER_BESIDE);
+      top = anchor.top;
+      if (left + width > right) {                                   // no room at its right: under the button's card
+        const card = nodes.card.getBoundingClientRect();
+        left = card.left;
+        top = card.bottom + POPOVER_UNDER;
+      }
+    } else {
+      left = (window.innerWidth - width) / 2;
+      top = (window.innerHeight - height) / 2;
+    }
+    box.style.left = Math.round(Math.max(POPOVER_EDGE, Math.min(left, right - width))) + "px";
+    box.style.top = Math.round(Math.max(POPOVER_EDGE, Math.min(top, bottom - height))) + "px";
+    const canvas = nodes.popCanvas;
+    if (!canvas.hidden) align(canvas, page.popover.scale === 1 && page.popover.ratio === Math.min(window.devicePixelRatio || 1, MOST_RATIO));
+  }
+
+  function popoverCode(event) {
+    const lab = page.view && page.view.bench && page.view.bench.lab;
+    const popover = lab ? WIRE.popover(lab) : null;
+    closePopover(true, false, !!(event && event.detail));
+    if (popover && popover.reading) ask(WIRE.op.code, { open: true, reading: popover.reading });
   }
 
   // ---------------------------------------------------------------- the step's blocks (gui/blocks.py), the desktop's
@@ -2075,6 +2366,12 @@
     if (page.screen === "bench") fitSegments();                    // the column's or the dock's width may have changed
     if (page.screen === "bench") fitBand();
     if (page.screen === "bench") placeCode();                      // the code panel beside or over, at its width for this window
+    if (page.screen === "bench") placeButton();                    // a short window's column: the button's room again
+    if (page.screen === "bench" && page.popover) {                  // the small window kept inside the screen
+      sizePopover();
+      fitPopoverCanvas();
+      placePopover();
+    }
     if (page.screen === "cover") {                                  // the cover composed again for the new size, once a frame
       cancelAnimationFrame(coverFrame);
       coverFrame = requestAnimationFrame(arrangeCover);
@@ -2333,6 +2630,7 @@
   // ---------------------------------------------------------------- the keys of the window
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") hideTip();
+    if (event.key === "Escape" && page.popover) { event.preventDefault(); closePopover(true); return; }   // before the sheet
     if (event.key === "Escape" && page.nodes.sheet && !page.nodes.sheet.hidden) { openSheet(false); page.nodes.info.focus(); return; }
     const typing = event.target.closest && event.target.closest("input, select, textarea");
     if (!page.view || typing) return;

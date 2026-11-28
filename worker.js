@@ -13,7 +13,8 @@
  * Messages to the page: {type: "progress", stage, fraction}, {type: "ready"}, {type: "failed", error}, and
  * {type: "reply", id, text, meta, pixels, blockPixels} (the view as JSON text, the figure's geometry as JSON text, and
  * its RGBA pixels as a transferred ArrayBuffer, or null when the picture on the page is still the right one; the pixels
- * of each block of the column drawn anew, {key: ArrayBuffer}, transferred too, their geometry in meta.blocks).
+ * of each block of the column drawn anew, {key: ArrayBuffer}, transferred too, their geometry in meta.blocks; a step's
+ * small window asked for comes the same way, under "popover:" and its key, its geometry in meta.popover).
  */
 "use strict";
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/";
