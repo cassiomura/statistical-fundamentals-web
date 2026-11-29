@@ -18,7 +18,8 @@
  *
  * Three arrangements: the desktop's workbench, columned as the window (gui/lab_views.LabView: the column at the left, its
  * title, the card's slot sized per bench, the rule, the controls, the step's BLOCKS between the controls and the foot
- * (each a small figure the lab draws, shown pixel for pixel), the foot with the status line, the filled command and
+ * (each a small figure the lab draws, shown pixel for pixel), the foot with its chips (Action.foot: step 3's "Hide the
+ * validation"), the status line, the filled command ("Next bench →" in its place once the bench is passed) and
  * Restore beside View code; the figure on all the room left, with no strip, the view's band of a bench of more than two
  * inputs over it and "Show f" on it: the figure asked at the stage's whole size, its box reserved before it comes, shown
  * one pixel drawn to one pixel of the screen and moved onto the screen's pixel grid; the busy note in the bar, never over
@@ -98,7 +99,7 @@
   const WIRE = {
     statusTip: (lab) => lab.status_tip || "",                       // the verdict's reason (Lab.hint), the status line's tooltip
     next: (lab) => lab.next || null,                                // {label, tip}: "Next bench →" or "Back to the cover"
-    demoted: (lab) => !!(lab.filled && lab.filled.demoted),        // outlined over "Next bench"
+    foot: (action) => !!action.foot,                                // a chip of the column's foot (Action.foot), over the status line
     reveal: (lab) => lab.reveal || null,                            // {offered, checked, label, tip, mark, box: [x, top, w, h] | null}
     blocks: (lab) => lab.blocks || [],                              // [{key, title, note, tip, least, most, live, rows, scroll}]
     slot: (bench) => bench.slot || null,                            // {rows, problem}: the card's slot, the bench's
@@ -1015,7 +1016,14 @@
       body.append(nodes.transport);
     }
     const chips = el("div", { class: "chips" });
-    for (const action of lab.chips) if (!banded(action)) chips.append(chipButton(action));
+    // a chip of the foot (Action.foot: step 3's "Hide the validation") stands over the status line on the desktop, as
+    // small as "Show f" (gui/lab_views.LabView.foot_actions); a phone's dock keeps it among its chips
+    nodes.footChips = [];
+    for (const action of lab.chips) {
+      if (banded(action)) continue;
+      if (desktop && WIRE.foot(action)) nodes.footChips.push(chipButton(action, "foot-chip"));
+      else chips.append(chipButton(action));
+    }
     body.append(chips);
     nodes.band = desktop ? viewBand(lab) : null;
     if (desktop) {                                                  // the step's blocks: after the chips, over the room left
@@ -1033,8 +1041,8 @@
         else showTipOf(nodes.filled);
       } });
     }
-    // the bench passed: "Next bench →" (or "Back to the cover") is the foot's filled command, the lab's own over it
-    // outlined (gui/lab_views.LabView.set_next, fit_filled)
+    // the bench passed: "Next bench →" (or "Back to the cover") is the foot's filled command, in the place of the lab's
+    // own, hidden meanwhile (gui/lab_views.LabView.set_next, fit_filled): one filled command
     nodes.next = el("button", { class: "filled next", type: "button", hidden: true, onclick: () => ask(WIRE.op.onward) });
     nodes.restore = el("button", { class: "restore", type: "button", onclick: () => ask("restore") }, icon("reset", "small"), el("span", {}, lab.restore.label));
     setTip(nodes.restore, lab.restore.tip);
@@ -1102,7 +1110,7 @@
     nodes.slot = el("div", { class: "card-slot" }, nodes.card);
     nodes.rule = el("div", { class: "rule" });
     const head = el("div", { class: "column-head" }, title, nodes.slot, nodes.rule);
-    const foot = el("div", { class: "column-foot" }, nodes.status);
+    const foot = el("div", { class: "column-foot" }, ...nodes.footChips, nodes.status);   // the foot's chips over the verdict
     if (nodes.filled) foot.append(nodes.filled);
     foot.append(nodes.next);
     nodes.links = el("div", { class: "foot-links" }, nodes.restore);   // Restore, and View code at its right (footed)
@@ -1123,7 +1131,7 @@
 
   // The pieces the two phone arrangements share (dense, style.css): the card's "i" and View code as icons; the dock (the
   // column's controls, the only thing that scrolls, the card a sheet over it, the step's title in the sheet's head: the
-  // current pill names the step); the foot (the filled button, "Next bench" beside it once the bench is passed, and
+  // current pill names the step); the foot (the filled button, "Next bench" in its place once the bench is passed, and
   // Restore as an icon on one row, and the status line over it, over the dock's lower edge, only while it says
   // something; never a grey line); the measures' strip.
   function phoneTools(lab) {
@@ -1161,7 +1169,7 @@
     const nodes = page.nodes;
     nodes.footLine = el("div", { class: "foot-line", dataset: { tap: "tip" } }, nodes.status);
     nodes.restore.setAttribute("aria-label", lab.restore.label);   // its icon alone (style.css): the filled button keeps the room
-    const row = el("div", { class: "foot-row" }, nodes.filled, nodes.next, nodes.restore);   // "Next bench" beside the lab's own
+    const row = el("div", { class: "foot-row" }, nodes.filled, nodes.next, nodes.restore);   // "Next bench" in the lab's own place
     return el("div", { class: "column-foot" }, nodes.footLine, row);
   }
 
@@ -1531,8 +1539,7 @@
       nodes.filled.textContent = filled.label;
       nodes.filled.setAttribute("aria-disabled", filled.enabled ? "false" : "true");
       nodes.filled.classList.toggle("disabled", !filled.enabled);
-      nodes.filled.classList.toggle("demoted", WIRE.demoted(lab));  // under "Next bench": a second command, outlined
-      if (filled.toggle) nodes.filled.setAttribute("aria-pressed", String(filled.checked));
+      nodes.filled.hidden = !!next;                                 // "Next bench" in its place: one filled command
       setTip(nodes.filled, filled.tip);                             // why it cannot be pressed, when it cannot (Lab.missing)
     }
     nodes.next.hidden = !next;
@@ -1700,7 +1707,6 @@
     button.hidden = (!action.visible || (found.kind === "chip" && !!WIRE.placed(action))) && found.kind !== "icon";   // a chip
     button.style.visibility = !action.visible && found.kind === "icon" ? "hidden" : "";                         // placed: its copy
     button.disabled = !action.enabled;
-    if (action.toggle) button.setAttribute("aria-pressed", String(action.checked));
     if (found.kind === "featured") {
       found.label.textContent = action.label;
       found.detail.textContent = action.detail;
@@ -1764,6 +1770,7 @@
     if (nodes.reveal.hidden) return;
     const [x, top, wide, tall] = box;
     nodes.reveal.style.height = tall + "px";
+    nodes.reveal.style.maxWidth = wide + "px";                      // never wider than its box (bench 4's longer name)
     nodes.reveal.style.left = Math.max(0, Math.round(x + wide - nodes.reveal.offsetWidth)) + "px";
     nodes.reveal.style.top = Math.max(0, Math.round(top - (page.meta.top || 0))) + "px";
   }

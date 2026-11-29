@@ -12,20 +12,20 @@
  * the sheet, the measures, shared), `.portrait` or `.compact` (landscape) for where they stand; its bar is
  * `.bar.in-bench.phone`; touch targets are 44 px, 8 px apart: the phone's part, at the end, is kept as it is.
  */
-@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=529b129886c2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=529b129886c2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=529b129886c2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=51e4df081873") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=51e4df081873") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=51e4df081873") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the glyphs Selawik lacks (Greek, subscripts, the minus sign, arrows): DejaVu's, as the figure draws them, the
    subscripts lowered under the baseline (build.lower_subscripts); every address stamped ?v=BUILD by web/build.py, the
    preload of index.html the same address */
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=529b129886c2") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=529b129886c2") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=51e4df081873") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=51e4df081873") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the problem card's serif: matplotlib's own STIXGeneral (regular, italic, bold, bold italic), cut by web/build.py to the
    glyphs the problems of the benches write (build.serif_characters), its licence beside it (fonts/LICENSE_STIX.txt) */
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=529b129886c2") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=529b129886c2") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=529b129886c2") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=529b129886c2") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=51e4df081873") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=51e4df081873") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=51e4df081873") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=51e4df081873") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
 
 :root {
   --window: var(--theme-deep);
@@ -319,6 +319,11 @@ body.busy { cursor: progress; }
 .cover.arranged.tight .bench-card { padding-top: 7px; padding-bottom: 7px; }
 .cover.arranged.tight .track { margin-top: calc(3px * var(--type)); }
 .cover.arranged.tight .stop { gap: calc(2px * var(--type)); }
+/* and, since the beams' steps say what they are worth (the owner's 2026-11-29: a line more under three tracks whose sentence
+   takes two lines), the card's texts 6 -> 4 px apart and what a step is worth on a 13 px line: four cards still hold
+   1280 x 720 */
+.cover.arranged.tight .card-texts { gap: calc(4px * var(--type)); }
+.cover.arranged.tight .track-worth { line-height: calc(13px * var(--type)); }
 
 /* ------------------------------------------------------------------ a bench: the workbench (gui/lab_views.py) */
 .bench { flex: 1; min-width: 0; min-height: 0; display: flex; background: var(--card); position: relative; }
@@ -365,6 +370,10 @@ body.busy { cursor: progress; }
 .column-foot { flex: none; padding: 10px var(--inset) 12px calc(var(--inset) - 10px); display: flex; flex-direction: column; gap: 6px;
                padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 .column-foot > .status, .column-foot > .filled { margin-left: 10px; }
+/* a chip of the foot (Action.foot: step 3's "Hide the validation", gui/lab_views.foot_actions): over the status line,
+   left-aligned with it, as small as "Show f" (REVEAL_HEIGHT), its eye before its name */
+.bench.desktop .column .column-foot > .chip.foot-chip { align-self: flex-start; margin-left: 10px; min-height: 28px; height: 28px; padding: 0 10px;
+                                                       font-size: var(--fs-small); gap: 5px; }
 /* Restore, and View code at its right (gui/lab_views.place_link: a columned step has no strip) */
 .foot-links { display: flex; align-items: center; min-width: 0; }
 .foot-links > .restore { align-self: center; }
@@ -454,15 +463,9 @@ body.busy { cursor: progress; }
 .filled { min-height: 44px; padding: 8px 16px; border-radius: var(--radius-command); border: 2px solid var(--accent); background: var(--accent);
           color: var(--on-accent); font-size: var(--fs-large); font-weight: 600;
           box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 32%, transparent), 0 10px 22px -14px color-mix(in srgb, var(--accent) 50%, transparent); }
-/* the page's ring, outside the border: pressed (a toggle's border is the text's) or not, the focus reads the same */
+/* the page's ring, outside the border */
 .filled:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.filled[aria-pressed="true"] { background: var(--accent-hover); border-color: var(--text); }
 .filled.disabled { color: var(--disabled); background: var(--track); border-color: var(--track); cursor: default; box-shadow: none; }
-/* the lab's own command while "Next bench" stands under it (gui/lab_views.fit_filled, DEMOTED_HEIGHT): outlined, in the
-   body's type, so that the two hold where the one stood */
-.filled.demoted, .filled.demoted[aria-pressed="true"] { min-height: 30px; padding: 3px 14px; background: transparent; color: var(--accent);
-                                                        border: 1px solid var(--accent); font-size: var(--fs-body); box-shadow: none; }
-.filled.demoted.disabled { color: var(--disabled); border-color: var(--track); }
 /* it cannot be pressed but takes the focus (its tooltip says what is missing): the same ring */
 .filled.disabled:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .restore { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 5px 10px; color: var(--muted);
@@ -472,7 +475,6 @@ body.busy { cursor: progress; }
   .transport-button:not(:disabled):hover { background: var(--hover); border-color: var(--hover); }
   .chip:not(:disabled):hover { color: var(--text); background: var(--hover); }
   .filled:not(.disabled):hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-  .filled.demoted:not(.disabled):hover { background: var(--hover); border-color: var(--accent); }
   .restore:hover { color: var(--text); background: var(--hover); }
 }
 /* a short window (1522 x 692: a 1903 x 865 window at 125 %; 1366 x 657: a 1366 x 768 screen less a browser's chrome):
@@ -498,7 +500,6 @@ body.busy { cursor: progress; }
 .transport-button:not(:disabled):active { background: var(--pressed); }
 .chip:not(:disabled):active { background: var(--pressed); }
 .filled:not(.disabled):active { background: var(--accent-hover); border-color: var(--accent-hover); }
-.filled.demoted:not(.disabled):active { background: var(--pressed); border-color: var(--accent); }
 
 /* the step's blocks in the column (gui/blocks.py): cards of the received card's look between the controls and the foot,
    BLOCK_SPACING apart; a block of no most takes the room left (.grows), one of a fixed height keeps it, never
@@ -853,7 +854,8 @@ body.busy .busy-note { opacity: 0.95; }
                      padding: 8px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); }
 .bench.dense .dock.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
                           mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
-.bench.dense.said .dock { padding-bottom: 56px; }                    /* the foot's line lies over the dock's lower edge */
+.bench.dense.said .dock { padding-bottom: 56px; scroll-padding-bottom: 56px; }   /* the foot's line lies over the dock's lower edge: a control
+                                                                         brought into view (the focus, scrollIntoView) stands clear of it */
 .bench.dense .control { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 0; }
 .bench.dense .control-label { flex: 0 1 auto; min-width: 0; max-width: 100%; font-size: 12px; white-space: nowrap; overflow: hidden;
                               text-overflow: ellipsis; }
@@ -914,7 +916,6 @@ body.busy .busy-note { opacity: 0.95; }
 .foot-line > p { display: inline; margin: 0; }
 .foot-row { display: flex; align-items: center; gap: 8px; }
 .foot-row > .filled { flex: 1; min-width: 0; min-height: 48px; padding: 4px 14px; font-size: 15px; line-height: 1.15; overflow: hidden; }
-.foot-row > .filled.demoted { flex: 1 1 0; min-height: 48px; padding: 4px 8px; font-size: 13px; }   /* "Next bench" beside it */
 .foot-row > .restore { flex: none; min-height: 48px; min-width: 48px; justify-content: center; }
 .foot-row > .restore > span:not(.icon) { display: none; }
 .foot-row > .restore .icon.small { width: 18px; height: 18px; }
