@@ -2,7 +2,8 @@
  * Statistical Fundamentals, the web version: the page. It shows what the laboratory in Python computes (worker.js runs
  * web/bridge.py in Pyodide) and sends it what the reader does; it computes nothing of the study itself.
  *
- *   the cover     the four benches on one thread, the Student | Teacher switch, the bar (share, sound, language);
+ *   the cover     the three benches of a track on one thread, the Student | Teacher switch and under it the track's,
+ *                 Mathematics | FEA (op "track", remembered by the bridge's persist), the bar (share, sound, language);
  *                 in a desktop's window placed by gui/cover.py's numbers (arrangeCover, its page's air tightened where
  *                 the cards would not hold the first screen: PAGE_TIGHT), larger past full HD; a passed card's check
  *                 after its name, the bench's facts under it (inputs, objectives, constraints); the title's column in
@@ -39,7 +40,7 @@
  * panel on the reading it names.
  * No grey line stands anywhere: why the filled command cannot be pressed is its tooltip, what a verdict lacks the status
  * line's. Every text comes from the catalogs (texts.json); what is kept between visits (the language, the mode, the
- * benches a student passed, the sound) is in localStorage.
+ * track, the benches a student passed, the sound) is in localStorage.
  */
 "use strict";
 (() => {
@@ -110,7 +111,7 @@
     band: (item) => !!item.band,                                    // a control or a chip of the view's band
     blockMeta: (meta) => (meta && meta.blocks) || {},               // {key: {width, height, ratio, same, pixel_width?, pixel_height?}}
     blockPixels: (message) => message.blockPixels || {},            // {key: ArrayBuffer}: the worker's extra transferables
-    cursor: (lab) => (lab && lab.cursor) || "",                     // the pointer's shape (ew-resize on the band), the view's
+    cursor: (lab) => (lab && lab.cursor) || "",                     // the pointer's shape (a hand, a pointing hand), the view's
     passed: (item) => !!item.passed,                                // a bench's and a cover card's
     passedText: (item) => item.passed_text || "",
     sizeBlocks: "blocks",                                           // the request's size.blocks = {key: [width, height]}
@@ -381,7 +382,9 @@
         if (mode === "teacher" || mode === "student") kept.mode = mode;
         if (query.get("lang") === "en" || query.get("lang") === "pt_BR") kept.language = query.get("lang");
         const motion = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-        ask("boot", { saved: kept, language: browserLanguage(), motion });
+        // ?track= as ?mode=: a track the bridge knows (benches.TRACKS) overrides the kept one for this visit and is then
+        // kept (persist); any other value is ignored there, the kept track (or the first) standing
+        ask("boot", { saved: kept, language: browserLanguage(), motion, track: query.get("track") });
       }
     };
     worker.onerror = (event) => failed(event.message || "worker");
@@ -658,16 +661,29 @@
     page.popover = null;                                             // a small window is the bench's: gone with it
     closeCode();
     const cover = view.cover;
-    const focused = document.activeElement;                          // the mode chosen by the arrows: the focus stays on the switch
-    const inSwitch = !!(focused && focused.closest && focused.closest(".mode-switch"));
+    const focused = document.activeElement;                          // an option chosen by the arrows: the focus stays on its switch
+    const inSwitch = focused && focused.closest ? (focused.closest(".mode-switch") ? "mode" : focused.closest(".track-switch") ? "track" : "") : "";
     const switcher = el("div", { class: "segmented mode-switch", role: "radiogroup", "aria-label": cover.mode_label });
-    for (const mode of cover.modes) {
+    for (const mode of cover.modes) {                                // each option its icon beside its name (gui/cover.SWITCH_ICONS)
       switcher.append(el("button", { class: "segment" + (mode.key === view.mode ? " checked" : ""), type: "button", role: "radio",
-                                     "aria-checked": String(mode.key === view.mode),
-                                     onclick: () => { if (mode.key !== page.view.mode) ask("mode", { mode: mode.key }); } }, mode.name));
+                                     "aria-checked": String(mode.key === view.mode), "data-mode": mode.key,
+                                     onclick: () => { if (mode.key !== page.view.mode) ask("mode", { mode: mode.key }); } },
+                         mode.icon ? icon(mode.icon, "mark") : null, mode.name));
     }
     rove(switcher);
     setTip(switcher, cover.mode_line);                               // what the mode means: its tooltip, no grey line (D5)
+    // the track under the mode (gui/cover.TrackSwitch): Mathematics | FEA, each option its icon and its tooltip (what the
+    // track holds); a third or fourth track is one more option of the same control
+    const tracks = el("div", { class: "segmented track-switch", role: "radiogroup", "aria-label": cover.track_label });
+    for (const track of cover.tracks || []) {
+      const option = el("button", { class: "segment" + (track.key === cover.track ? " checked" : ""), type: "button", role: "radio",
+                                    "aria-checked": String(track.key === cover.track), "data-track": track.key,
+                                    onclick: () => { if (track.key !== page.view.cover.track) ask("track", { track: track.key }); } },
+                        track.icon ? icon(track.icon, "mark") : null, track.name);
+      setTip(option, track.tip);
+      tracks.append(option);
+    }
+    rove(tracks);
     const restart = el("button", { class: "quiet-button restart", type: "button", onclick: confirmRestart,
                                    style: cover.restart ? null : "visibility:hidden" }, cover.restart_texts.command);
     setTip(restart, cover.restart_texts.tip);
@@ -675,7 +691,7 @@
     const edition = el("p", { class: "edition" }, el("span", { class: "edition-name" }, cover.edition), " ",
                        el("span", { class: "edition-version" }, cover.version || document.body.dataset.version));
     const lede = el("section", { class: "lede" }, edition, el("h1", { class: "cover-title" }, cover.title),
-                    el("p", { class: "lead" }, cover.lead), switcher, restart);
+                    el("p", { class: "lead" }, cover.lead), switcher, tracks, restart);
     const journey = el("ol", { class: "journey" });
     cover.cards.forEach((card) => journey.append(coverCard(card)));
     const body = el("div", { class: "cover" }, el("div", { class: "cover-inner" }, lede, journey));
@@ -702,7 +718,7 @@
       }
     }
     const last = journey.querySelector(`[data-bench="${cover.last}"]`);
-    if (inSwitch) refocus(switcher);
+    if (inSwitch) refocus(inSwitch === "track" ? tracks : switcher);
     else if (last && document.activeElement === document.body) last.focus({ preventScroll: true });
   }
 
@@ -767,7 +783,7 @@
   // What each step is worth, under the track's names on one line each (gui/cover.BenchTile.shown_worth): every text
   // said, centred under its stop, or none at all on a card (.calm: a narrow card stays calm) where two neighbours would
   // come closer than WORTH_GAP or the first or the last would leave the card's texts. Never wrapped, so a card keeps its
-  // height and four cards hold the first screen after their passes too.
+  // height and the cards hold the first screen after their passes too.
   const WORTH_GAP = 8;
   function calmTracks(journey) {
     for (const track of journey ? journey.querySelectorAll(".track") : []) {
@@ -812,7 +828,7 @@
     const [x0, x1, y0, y1] = picture.window;
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
-    // a picture of equal scales (cover.Picture.equal: bench 4's objective space) keeps its window's shape, in the middle
+    // a picture of equal scales (cover.Picture.equal: a bench of two objectives' objective space) keeps its window's shape, in the middle
     // of the well (gui/cover.picture_box); any other fills the well
     const tall = picture.equal ? 100 * (y1 - y0) / (x1 - x0) : 100;
     svg.setAttribute("viewBox", `0 0 100 ${tall.toFixed(3)}`);
@@ -1770,9 +1786,16 @@
     if (nodes.reveal.hidden) return;
     const [x, top, wide, tall] = box;
     nodes.reveal.style.height = tall + "px";
-    nodes.reveal.style.maxWidth = wide + "px";                      // never wider than its box (bench 4's longer name)
-    nodes.reveal.style.left = Math.max(0, Math.round(x + wide - nodes.reveal.offsetWidth)) + "px";
+    // its whole text, always (the owner's 2026-12-02: "Vlostrar a frente verdadeira", the start of the label cut): the
+    // chip takes the width its icon and text need (style.css: no shrink, no clip), right-aligned in its box, and is
+    // placed again whenever that width changes (a face that comes late, a language) by its ResizeObserver
+    nodes.reveal.style.maxWidth = "";
+    nodes.reveal.style.left = Math.max(0, Math.round(x + wide - nodes.reveal.getBoundingClientRect().width)) + "px";
     nodes.reveal.style.top = Math.max(0, Math.round(top - (page.meta.top || 0))) + "px";
+    if (window.ResizeObserver && !nodes.revealWatched) {
+      nodes.revealWatched = new ResizeObserver(() => { if (page.view && page.view.bench) placeReveal(page.view.bench.lab); });
+      nodes.revealWatched.observe(nodes.reveal);
+    }
   }
 
   // ---------------------------------------------------------------- a step's small window (gui/popover.py)
