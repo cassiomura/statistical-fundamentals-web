@@ -12,20 +12,20 @@
  * the sheet, the measures, shared), `.portrait` or `.compact` (landscape) for where they stand; its bar is
  * `.bar.in-bench.phone`; touch targets are 44 px: the phone's part, at the end, has its own sizes (app.js PHONE_*).
  */
-@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=6877c4dd3eb8") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=6877c4dd3eb8") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=6877c4dd3eb8") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=1bf10ab8f803") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=1bf10ab8f803") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=1bf10ab8f803") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the glyphs Selawik lacks (Greek, subscripts, the minus sign, arrows): DejaVu's, as the figure draws them, the
    subscripts lowered under the baseline (build.lower_subscripts); every address stamped ?v=BUILD by web/build.py, the
    preload of index.html the same address */
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=6877c4dd3eb8") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=6877c4dd3eb8") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=1bf10ab8f803") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=1bf10ab8f803") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the problem card's serif: matplotlib's own STIXGeneral (regular, italic, bold, bold italic), cut by web/build.py to the
    glyphs the problems of the benches write (build.serif_characters), its licence beside it (fonts/LICENSE_STIX.txt) */
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=6877c4dd3eb8") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=6877c4dd3eb8") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=6877c4dd3eb8") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=6877c4dd3eb8") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=1bf10ab8f803") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=1bf10ab8f803") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=1bf10ab8f803") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=1bf10ab8f803") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
 
 :root {
   --window: var(--theme-deep);
@@ -53,6 +53,9 @@
   --number-face: Cambria, "Cambria Math", Georgia, "Times New Roman", serif;
   --serif-face: "Lab Serif", "Lab Symbols", Cambria, "Times New Roman", serif;    /* the problem's goal and bounds (D4) */
   --code-face: Consolas, "SFMono-Regular", Menlo, "Liberation Mono", monospace;
+  /* the help animations' two faces (clips.FACES on the page): Selawik, and a monospace, each with the symbols Selawik lacks */
+  --clip-sans: "Selawik", "Lab Symbols", sans-serif;
+  --clip-mono: Consolas, "SFMono-Regular", Menlo, "Liberation Mono", "Lab Symbols", monospace;
   /* the type scale: every size of the desktop's page is one of these (the cover's title aside) */
   --fs-caption: 11.5px;
   --fs-small: 12.5px;
@@ -377,7 +380,7 @@ body.busy { cursor: progress; }
    left-aligned with it, as small as "Show f" (REVEAL_HEIGHT), its eye before its name */
 .bench.desktop .column .column-foot > .chip.foot-chip { align-self: flex-start; margin-left: 10px; min-height: 28px; height: 28px; padding: 0 10px;
                                                        font-size: var(--fs-small); gap: 5px; }
-/* Restore, and View code at its right (gui/lab_views.place_link: a columned step has no strip) */
+/* Restore, alone on its row (gui/lab_views.foot_row: a columned step has no strip) */
 .foot-links { display: flex; align-items: center; min-width: 0; }
 .foot-links > .restore { align-self: center; }
 .foot-spring { flex: 1; min-width: 4px; }
@@ -509,13 +512,13 @@ body.busy { cursor: progress; }
    stretched; its figure is the lab's, shown pixel for pixel; a table longer than its block has a slim bar in the card's
    right margin */
 /* the desktop's column as dense as the window's (gui/style.py: an option 29 px on its track, a chip 36, a field 30,
-   a slider 22, Restore and View code as tall as their text), so that a step's blocks keep the room the window gives them */
+   a slider 22, Restore as tall as its text), so that a step's blocks keep the room the window gives them */
 .bench.desktop .column-segmented .segment, .bench.desktop .picks .segment { min-height: 26px; }
 .bench.desktop .column .chip:not(.slim) { min-height: 36px; }
 .bench.desktop .featured { min-height: 46px; padding-block: 6px; }
 .bench.desktop .number { min-height: 32px; }
 .bench.desktop .column .slider { height: 22px; }                     /* QSlider#LabSlider: 20 px, the thumb's 16 whole */
-.bench.desktop .foot-links .restore, .bench.desktop .foot-links .link { min-height: 30px; padding-block: 3px; }
+.bench.desktop .foot-links .restore { min-height: 30px; padding-block: 3px; }
 .bench.desktop .column-body.blocked { padding-bottom: 0; }    /* a block's card keeps its own air at its foot (BODY_FOOT) */
 .blocks { flex: none; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .blocks.grows { flex: 1 0 auto; }
@@ -566,7 +569,7 @@ body.busy { cursor: progress; }
    the two centred on one line; open on the chosen tone and its ring, disabled in the disabled ink with its outline kept
    (still reached: its tooltip says why). The window (QFrame#LabPopover): a card one tone lighter than the cards it
    covers (--hover: panels.POPOVER_TONE), a hairline, the cards' radius and soft depth; inside, at a column card's
-   insets, the lab's figure and its link "View code" at the right of its foot; a ring turns while the figure is
+   insets, the lab's figure; a ring turns while the figure is
    computed. The layer under it takes a press outside (clear on the desktop, a dim on a phone). */
 .card-command { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 var(--inset);
                 padding: 0 10px; color: var(--prose); background: var(--hover); border: 1px solid var(--pressed);
@@ -581,7 +584,6 @@ body.busy { cursor: progress; }
 .card-command.disabled { color: var(--disabled); background: transparent; border-color: var(--pressed); cursor: default; }
 @media (hover: hover) {
   .card-command:not(.disabled):hover { color: var(--text); background: var(--pressed); border-color: var(--pill); }
-  .popover .link:hover { background: var(--pressed); }
 }
 .card-command:not(.disabled):active { background: var(--pill); }
 .popover-scrim { position: fixed; inset: 0; z-index: 40; background: transparent; }
@@ -590,14 +592,55 @@ body.busy { cursor: progress; }
            max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; overscroll-behavior: contain;
            background: var(--hover); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--depth-soft); }
 .popover:focus { outline: none; }
-.popover:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }   /* a window with no link holds the focus: seen */
+.popover:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }   /* the window holds the focus: seen */
 .popover-plot { flex: none; position: relative; }
 .popover-figure { display: block; }
 .popover-wait { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%;
                 border: 2px solid var(--pill); border-top-color: var(--accent); }
-.popover-foot { display: flex; justify-content: flex-end; }
-.popover .link { min-height: 30px; padding-block: 3px; }
-.popover .link:active { background: var(--pill); }
+
+/* ------------------------------------------------------------------ the help animations (gui/clip_view.py)
+   The button "How it works": on the desktop a slim chip at the end of the label line of the method's control, 20 px high
+   and drawn 2 px over and under the line's room, so that the line is no taller than its label alone (nothing in the
+   column moves); checked (the chosen tone) while its window is open; a phone's is a chip of the dock. The window: the
+   popover's look (a card one tone lighter than the cards, a hairline, the cards' radius and soft depth), its head (the
+   heading, the clip's title or its tabs, the close mark), the clip's canvas, the caption (the stage's number in the
+   accent), the transport (play, the stage bar, the clock). The stage bar: a segment per stage, as long as its stage,
+   a band of 24 px that takes a press, the bar 5 px and filled in the accent up to the time on screen, the current
+   stage's bar taller (never colour alone). On a phone a sheet over the whole screen, its drawing scrolling inside it, its
+   targets 44 px; in landscape the transport beside the head. */
+.chip.help-chip { flex: none; }
+.chip.help-chip.slim { min-height: 20px; height: 20px; margin-block: -2px; padding: 0 9px; }
+.chip.help-chip.slim .icon.mark { width: 12px; height: 12px; }
+.chip.help-chip.open { background: var(--chosen); border-color: var(--chosen-ring); color: var(--text); }
+.chip.help-chip.pointed:focus-visible { outline: none; }  /* given the focus back by a press, not a key: no ring */
+.label-line.helped:not(.copied) { min-height: 0; }
+.clip-card { position: fixed; z-index: 41; left: 0; top: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px;
+             max-width: calc(100vw - 16px); background: var(--hover); border: 1px solid var(--border); border-radius: var(--radius-card);
+             box-shadow: var(--depth-soft); }
+.clip-card:focus { outline: none; }
+.clip-head { display: flex; align-items: center; gap: 10px; min-height: 28px; min-width: 0; }
+.clip-heading { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-body);
+                font-weight: 600; color: var(--text); }
+.clip-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-body); color: var(--prose); }
+.clip-tabs { flex: none; height: 28px; }                   /* as tall as the head's close mark: the row never jogs */
+.clip-tabs .segment { min-height: 24px; height: 24px; padding: 0 12px; }
+.clip-close { flex: none; width: 28px; height: 28px; }
+.clip-close .icon { width: 14px; height: 14px; }
+.clip-stage { position: relative; flex: none; }
+.clip-canvas { display: block; }
+.clip-caption { margin: 0; display: flex; align-items: center; font-size: var(--fs-body); line-height: 1.4; color: var(--prose); }
+.clip-said { min-width: 0; text-wrap: pretty; }              /* a one-line caption in the middle of its box (the longest's) */
+.clip-number { color: var(--accent); font-weight: 600; margin-right: 0.85em; font-variant-numeric: tabular-nums; }
+.clip-transport { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.clip-play { flex: none; width: 30px; height: 30px; }
+.clip-bar { flex: 1 1 auto; display: flex; gap: 3px; min-width: 120px; border-radius: var(--radius-field); }   /* a Tab stop: the ring */
+.clip-segment { flex: 1 1 0; min-width: 6px; height: 24px; padding: 0; border: none; border-radius: var(--radius-field); background: transparent;
+                display: flex; align-items: center; cursor: pointer; }
+.clip-segment:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.clip-track { flex: 1; height: 5px; border-radius: var(--radius-round); background: var(--pill); overflow: hidden; }
+.clip-segment.current .clip-track { height: 9px; }
+.clip-fill { display: block; width: 0; height: 100%; background: var(--accent); }
+.clip-clock { flex: none; font-size: var(--fs-small); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .stage { flex: 1; min-width: 0; min-height: 0; overflow: auto; background: var(--card);
          padding: 10px 20px 0 20px; display: flex; flex-direction: column; gap: 4px; }
@@ -632,61 +675,11 @@ body.busy .busy-note { opacity: 0.95; }
 .kind-warning { color: var(--warning); font-weight: 700; }
 .kind-ok { color: var(--ok); }
 .metric-detail.kind-error, .metric-detail.kind-warning, .metric-detail.kind-ok { font-weight: 600; }
-.link { min-height: 40px; padding: 5px 10px; color: var(--accent); background: transparent; border: 1px solid transparent; border-radius: var(--radius-command);
-        font-size: var(--fs-body); white-space: nowrap; }
-@media (hover: hover) {
-  .link:hover { color: var(--accent-hover); background: var(--hover); }
-}
 .lab-table table { border-collapse: collapse; font-family: var(--code-face); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
 .lab-table td, .lab-table th { padding: 3px 8px; text-align: right; }
 .lab-table th { color: var(--palette-grey); font-weight: 400; }
 .lab-table tr.chosen { background: var(--pill); }
 .panel-switch { align-self: center; margin: 4px 0 6px; }
-
-/* ------------------------------------------------------------------ View code (gui/widgets.CodePanel) */
-.code-panel { flex: none; width: min(560px, 42vw); min-height: 0; display: flex; flex-direction: column; background: var(--surface);
-              border-left: 1px solid var(--border); }
-.code-panel.beside { position: relative; z-index: 2; border-left-color: transparent;
-                     box-shadow: -1px 0 0 color-mix(in srgb, var(--text) 4%, transparent), -14px 0 30px -22px color-mix(in srgb, var(--shade) 85%, transparent); }
-.code-panel:not(.beside) { position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: min(62vh, 560px); z-index: 20;
-                           border-left: none; border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom);
-                           box-shadow: 0 -10px 30px color-mix(in srgb, var(--shade) 45%, transparent); }
-.code-inner { min-width: 0; width: 100%; display: flex; flex-direction: column; min-height: 0; height: 100%; padding: 12px 8px 12px 14px; gap: 10px; }
-.code-head { display: flex; align-items: center; gap: 8px; color: var(--muted); }
-.code-chip { color: var(--muted); background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius-round); padding: 1px 8px;
-             font-size: var(--fs-caption); }
-.code-title { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-large); color: var(--text); text-wrap: balance; }
-.code-close { width: 40px; height: 40px; display: inline-grid; place-items: center; padding: 0; border: none; background: transparent; color: var(--muted);
-              border-radius: var(--radius-command); }
-.code-close .icon { width: 16px; height: 16px; }
-.code-body { flex: 1; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: flex; flex-direction: column;
-             gap: 8px; padding-right: 8px; scrollbar-width: thin; scrollbar-color: var(--pill) transparent; }
-/* the function's list stays the browser's select, its arrow drawn (a chevron in the muted ink) */
-.select-wrap { align-self: flex-start; position: relative; display: inline-flex; color: var(--muted); }
-.select-wrap::after { content: ""; position: absolute; right: 13px; top: 50%; width: 6px; height: 6px; margin-top: -5px; pointer-events: none;
-                      border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
-.code-functions { min-height: 36px; padding: 4px 34px 4px 10px; color: var(--text); background: var(--raised); border: 1px solid var(--border);
-                  border-radius: var(--radius-field); -webkit-appearance: none; appearance: none; cursor: pointer; }
-.code-functions:focus-visible { border-color: var(--accent); }
-.code-note { color: var(--prose); margin: 0; font-size: var(--fs-body); text-wrap: pretty; }
-.code-source { min-width: 0; max-width: 100%; margin: 0; padding: 8px 0; background: var(--window); color: var(--code-default); border: 1px solid var(--border);
-               border-radius: var(--radius-command); font-family: var(--code-face); font-size: var(--fs-small); line-height: 1.5; overflow-x: auto; flex: none;
-               box-shadow: var(--depth-recess); scrollbar-width: thin; scrollbar-color: var(--pill) transparent; }
-.code-line { padding: 0 12px; white-space: pre; min-width: max-content; }
-.code-line.marked { background: var(--code-line); }
-.tok-keyword { color: var(--code-keyword); } .tok-control { color: var(--code-control); } .tok-function { color: var(--code-function); }
-.tok-class { color: var(--code-class); } .tok-variable { color: var(--code-variable); } .tok-number { color: var(--code-number); }
-.tok-string { color: var(--code-string); } .tok-comment { color: var(--code-comment); }
-.parts-heading { margin: 6px 0 0; font-size: var(--fs-body); }
-.code-part { color: var(--prose); font-size: var(--fs-body); padding: 6px 8px; border-left: 3px solid transparent; border-bottom: 1px solid var(--border);
-             text-wrap: pretty; }
-.code-part.current { background: var(--theme-selected); border-left-color: var(--accent); }
-.code-location, .code-reference { color: var(--muted); font-size: var(--fs-small); margin: 0; }
-.code-reference { color: var(--prose); }
-@media (hover: hover) {
-  .code-close:hover { color: var(--text); background: var(--hover); }
-  .code-part:hover { background: var(--theme-selected); border-left-color: var(--accent); }
-}
 
 /* ------------------------------------------------------------------ tooltips, dialogs, errors */
 .tip { position: fixed; z-index: 50; max-width: 260px; padding: 7px 10px; border-radius: var(--radius-command); background: var(--raised); color: var(--text);
@@ -708,8 +701,7 @@ body.busy .busy-note { opacity: 0.95; }
 
 /* ------------------------------------------------------------------ motion: only where the reader asked for none to be spared.
    A screen or a step that comes enters (app.js adds .enter on that change only, never on a redraw; in a bench on its
-   parts, the column and the stage, never on .bench nor the code panel: a transformed box would be the containing
-   block of the code panel's position: fixed, which would then jump when the animation ends); the cover's cards
+   parts, the column and the stage, never on .bench); the cover's cards
    come one after another on its first show (.first); a command presses; the dialog and the tooltip fade in; under
    (reduce) every entrance is a fade of the opacity alone */
 @keyframes sf-enter { from { opacity: 0; transform: translateY(8px); } }
@@ -718,6 +710,7 @@ body.busy .busy-note { opacity: 0.95; }
 @keyframes sf-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: no-preference) {
   .popover:not([hidden]) { animation: sf-fade 120ms ease-out; }      /* a small window fades in (never moved: its figure is on the grid) */
+  .clip-card:not([hidden]) { animation: sf-fade 120ms ease-out; }
   .popover-wait { animation: sf-spin 900ms linear infinite; }          /* its ring turns while the figure is computed; still under reduce */
   .card-command { transition: background-color 150ms ease-out, color 150ms ease-out; }
   .enter { animation: sf-enter 240ms cubic-bezier(0.2, 0, 0, 1) backwards; }
@@ -738,13 +731,13 @@ body.busy .busy-note { opacity: 0.95; }
   .arrow { transition: opacity 160ms ease, translate 160ms ease-out; }
   .filled, .chip, .featured, .transport-button, .primary-small, .danger-button {
     transition: scale 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out; }
-  /* the quiet commands (the bar's, the strip's link, Restore, the code panel's close) as the filled ones: a colour that
+  /* the quiet commands (the bar's, Restore) as the filled ones: a colour that
      eases, a press */
-  .home, .bar-icon, .quiet-button, .link, .restore, .code-close {
+  .home, .bar-icon, .quiet-button, .restore {
     transition: scale 150ms ease-out, background-color 150ms ease-out, color 150ms ease-out; }
   .filled:not(.disabled):active, .chip:not(:disabled):active, .featured:not(:disabled):active, .transport-button:not(:disabled):active,
   .primary-small:active, .danger-button:active,
-  .home:active, .bar-icon:active, .quiet-button:active, .link:active, .restore:active, .code-close:active { scale: 0.96; }
+  .home:active, .bar-icon:active, .quiet-button:active, .restore:active { scale: 0.96; }
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
   /* the card lifts 2 px, its node stays on the thread; pressed, it lands */
@@ -754,7 +747,7 @@ body.busy .busy-note { opacity: 0.95; }
 }
 @media (prefers-reduced-motion: reduce) {
   .enter, .cover.first { animation: sf-fade 200ms ease-out backwards; }
-  .dialog[open], .tip:not([hidden]):not(.instant), .popover:not([hidden]) { animation: sf-fade 120ms ease-out; }
+  .dialog[open], .tip:not([hidden]):not(.instant), .popover:not([hidden]), .clip-card:not([hidden]) { animation: sf-fade 120ms ease-out; }
 }
 
 /* ------------------------------------------------------------------ forced colours: the chosen option and the current step said by the system's own */
@@ -777,7 +770,7 @@ body.busy .busy-note { opacity: 0.95; }
 }
 /* inside a bench, one row of 45 px (app.js PHONE_BAR): Home, the bench's name WHOLE and its check once passed (the bench's
    number gives way: the cover numbers the benches), the pills (the current one named, the others their mark, 32 px wide),
-   in landscape the panel switch, "i" and View code (app.js: barTools), sound; no language box. Where the row still does
+   in landscape the panel switch and "i" (app.js: barTools), sound; no language box. Where the row still does
    not hold them, the bar is tight (app.js fitBar): the name a size smaller, the current pill without its mark; then
    tighter: the name smaller still, the pills and the check closer */
 .bar.in-bench.phone { gap: 2px; min-height: 0; flex-wrap: nowrap;
@@ -952,7 +945,7 @@ body.busy .busy-note { opacity: 0.95; }
 /* the layer under an open sheet or an expanded dock (app.js benchScrim): a tap on the figure, the strip or the switch's row
    closes them; it dims what it covers */
 .bench-scrim { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--shade) 38%, transparent); }
-/* "i" and View code, 44 px, 8 px apart */
+/* "i", 44 px */
 .phone-tools { flex: none; display: flex; gap: 8px; }
 .phone-icon { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: none; border-radius: 10px;
               background: transparent; color: var(--muted); font-size: 15px; }
@@ -1003,8 +996,6 @@ body.busy .busy-note { opacity: 0.95; }
 .bench.dense .figure-box.scrolls.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
                                         mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
 .bench.dense .alert { max-width: 92%; right: 4px; top: 4px; font-size: 11.5px; }
-.bench.dense .code-panel { position: fixed; inset: 0; height: auto; z-index: 30; }
-.bench.dense .code-close { width: 44px; height: 44px; }
 .bench.dense button, .bench.dense .control-label, .bench.dense .metric, .foot-line, .bar.in-bench {
   -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
@@ -1076,6 +1067,25 @@ body.busy .busy-note { opacity: 0.95; }
 .bench.compact .stage.beside .metric { min-height: 44px; }
 .bench.compact .stage.beside .metric-title, .bench.compact .stage.beside .metric-detail { white-space: normal; }
 .bench.compact .stage.beside .metric-line { flex-wrap: wrap; }
+/* ------------------------------------------------------------------ the help animations on a phone: a sheet over the
+   whole screen, its drawing scrolling inside it, its targets 44 px; in landscape the transport beside the head */
+.clip-card.clip-sheet { inset: 0; width: 100%; height: 100%; max-width: none; gap: 6px; border: none; border-radius: 0; background: var(--surface);
+                   padding: max(6px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
+.clip-card.clip-sheet .clip-stage { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.clip-card.clip-sheet .clip-canvas { margin-inline: auto; }   /* a drawing narrower than the sheet: centred */
+.clip-card.clip-sheet .clip-head { min-height: 44px; gap: 8px; }
+.clip-card.clip-sheet .clip-close, .clip-card.clip-sheet .clip-play { width: 44px; height: 44px; }
+.clip-card.clip-sheet .clip-close .icon, .clip-card.clip-sheet .clip-play .icon { width: 18px; height: 18px; }
+.clip-card.clip-sheet .clip-tabs { height: 44px; }
+.clip-card.clip-sheet .clip-tabs .segment { min-height: 40px; height: 40px; padding: 0 10px; }
+.clip-card.clip-sheet .clip-segment { min-width: 24px; height: 44px; }
+.clip-card.clip-sheet .clip-bar { min-width: 0; }
+.clip-card.clip-sheet.wide { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
+                        grid-template-areas: "head transport" "stage stage" "caption caption"; column-gap: 16px; }
+.clip-card.clip-sheet.wide .clip-head { grid-area: head; }
+.clip-card.clip-sheet.wide .clip-transport { grid-area: transport; }
+.clip-card.clip-sheet.wide .clip-stage { grid-area: stage; }
+.clip-card.clip-sheet.wide .clip-caption { grid-area: caption; }
 @media (pointer: coarse) {
   .number { font-size: 16px; }           /* iOS zooms the page into a field typed in under 16 px */
   .language .segment { min-width: 44px; min-height: 44px; padding: 2px 8px; }    /* a touch: 44 px targets, in landscape too */

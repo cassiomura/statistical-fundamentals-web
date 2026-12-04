@@ -10,7 +10,7 @@
  *                 its own order, on purpose: the version's mark, title, lead, then the switch (the desktop puts the
  *                 switch first; a visitor of the site reads what it is before choosing a mode)
  *   a bench       the bar (Home, the bench's name and its check once passed, the pills of its steps), the column of the
- *                 step's controls and its blocks, the figure (drawn by the lab in Python, as RGBA pixels), View code
+ *                 step's controls and its blocks, the figure (drawn by the lab in Python, as RGBA pixels)
  *
  * The requests go one at a time to the worker, in order; a request that only refreshes (the pointer moving, the page
  * resized) replaces the one of its kind still waiting: the latest wins, so dragging on a phone stays usable. Each
@@ -21,11 +21,11 @@
  * title, the card's slot sized per bench, the rule, the controls, the step's BLOCKS between the controls and the foot
  * (each a small figure the lab draws, shown pixel for pixel), the foot with its chips (Action.foot: step 3's "Hide the
  * validation"), the status line, the filled command ("Next bench →" in its place once the bench is passed) and
- * Restore beside View code; the figure on all the room left, with no strip, the view's band of a bench of more than two
+ * Restore; the figure on all the room left, with no strip, the view's band of a bench of more than two
  * inputs over it and "Show f" on it: the figure asked at the stage's whole size, its box reserved before it comes, shown
  * one pixel drawn to one pixel of the screen and moved onto the screen's pixel grid; the busy note in the bar, never over
  * the figure); and a phone, one screen that never scrolls as a page, in portrait (phoneBench: the bar on one row, the
- * panel switch with the card's "i" and View code, the figure, the measures on one line, the dock, the foot) or in
+ * panel switch with the card's "i", the figure, the measures on one line, the dock, the foot) or in
  * landscape and any short or narrow window (landscapeBench: the column at the left, the switch in the bar, the figure
  * fitted to the stage's height with the measures at its side or under it). On a phone the figure is one panel at a time
  * in a box of one size: the page gives the box's room (`fit`) and the bridge draws each panel as wide as IT fits; the
@@ -36,8 +36,14 @@
  * A step's small window (gui/popover.py; step 3's sensitivity): a button under the received card in the place of the
  * rule (a phone's among the dock's chips), opens it (the bridge draws its content once asked, op "popover"; a ring turns
  * meanwhile), at the button's right over the figure on the desktop, centred on a phone; a press outside (taken),
- * Escape, the button, the focus leaving it, a step or a language change close it; its link "View code" opens the code
- * panel on the reading it names.
+ * Escape, the button, the focus leaving it, a step or a language change close it.
+ * The help animations ("How it works", gui/clip_view.py): a slim chip on the label line of the control the lab names
+ * (a phone's among the dock's chips), and F1, open the small window of the clips the step offers (a tab each where it
+ * offers two): the clip fetched as the build wrote it (clips/<language>/<key>.json) and played on a canvas by the same
+ * evaluator and painter as the window's, playing at once (paused where the reader turned motion off), resting on its
+ * last frame, then again; at the button's right over the figure on the desktop, a sheet over the whole bench on a phone.
+ * Escape, a press outside (taken; on the other small window's button it goes through), the button or its close mark
+ * close it; one small window at a time.
  * No grey line stands anywhere: why the filled command cannot be pressed is its tooltip, what a verdict lacks the status
  * line's. Every text comes from the catalogs (texts.json); what is kept between visits (the language, the mode, the
  * track, the benches a student passed, the sound) is in localStorage.
@@ -60,12 +66,6 @@
   const TIP_GRACE = 300;                 // milliseconds the tooltip shown waits for the pointer crossing towards it
   const MOST_RATIO = 2;                  // bridge.MOST_RATIO: a denser screen is drawn at 2 and scaled by the browser
   const COLUMN = 312, STAGE_INSETS = [20, 10, 20, 0], STAGE_GAP = 4;   // gui/lab_views
-  const CODE_SIDE = 1200;                // the code panel beside the bench from this width (gui/main_window.SIDE_BY_SIDE_WIDTH)
-  // beside the bench, the code panel is at most CODE_MOST (and 42 % of the window) wide, and never so wide that the
-  // stage keeps less than STACK_WIDTH for its figure (explorers/panels.STACK_WIDTH: narrower, the labs stack the three
-  // panels, a figure twice as tall as the stage, which then scrolled the measures' strip off the screen); a panel that
-  // would be narrower than CODE_LEAST lies over the bench instead, as under CODE_SIDE
-  const CODE_MOST = 560, CODE_LEAST = 380, STACK_WIDTH = 620;
   const COVER = {                        // gui/cover.py: the cover in a desktop's window (arrangeCover)
     column: 1240, path: 860, ledeShare: 0.30, ledeLeast: 320, ledeMost: 400, gap: 56, rail: 64, pad: 22, padY: 11,
     arrow: 24, cardGap: 14, rowUsual: 150, rowMost: 380, typeMost: 1.25, pictureShare: 0.30, pictureMost: 205,
@@ -121,12 +121,15 @@
     passed: (item) => !!item.passed,                                // a bench's and a cover card's
     passedText: (item) => item.passed_text || "",
     sizeBlocks: "blocks",                                           // the request's size.blocks = {key: [width, height]}
-    // a step's small window: {key, label, tip, mark, enabled, why, ready, width, height, reading, code_tip, link, said}
+    // a step's small window: {key, label, tip, mark, enabled, why, ready, width, height, said}
     popover: (lab) => lab.popover || null,
     popoverMeta: (meta) => (meta && meta.popover) || null,          // {key, width, height, ratio, pixel_width, pixel_height}
     popoverPixels: (pixels, key) => pixels["popover:" + key] || null,   // among the blocks' (bridge.POPOVER_PIXELS)
+    // the help animations: {row: the control whose label line holds the button, items: [{key, title}]} (Step.clips_view)
+    clips: (lab) => lab.clips || { row: "", items: [] },
+    clipAddress: (language, key, build) => "clips/" + language + "/" + key + ".json?v=" + encodeURIComponent(build),
     op: { onward: "onward", reveal: "reveal", blockPointer: "block_pointer", blockPress: "block_press", blockScroll: "block_scroll",
-          popover: "popover", code: "code" },
+          popover: "popover" },
   };
   const POPOVER_BESIDE = 10, POPOVER_UNDER = 6, POPOVER_EDGE = 8;   // gui/popover.BESIDE, UNDER, EDGE
   const UNDER_CARD = 8;                  // gui/popover.UNDER_CARD: from the received card's foot to the button
@@ -400,9 +403,10 @@
   // ---------------------------------------------------------------- the arrangement
   const page = {
     view: null, screen: null, layout: null, signature: null, panel: "plane", meta: null, barSignature: null,
-    nodes: {}, codeFunction: 0, codeShown: null, codeReadingKey: null, codeData: null, needImage: true, needBlocks: false,
+    nodes: {}, needImage: true, needBlocks: false,
     coverShown: false, entered: null, snapped: false,
     popover: null,                       // the small window open: {key, drawn}, or null
+    help: null,                          // the help animations' window open: its clips, the one on screen, its time
   };
 
   // A screen or a step that comes enters (style.css: .enter, .first; the motion the reader allows): the class is put on
@@ -423,11 +427,9 @@
     });
   }
 
-  // A bench enters by its parts (the column, the stage, a phone's rows), never as a whole and never its code panel: a
-  // transformed .bench would be the containing block of the code panel's position: fixed (off the desktop's side, and
-  // on a phone), which would be laid out against the bench while it moves and then jump.
+  // A bench enters by its parts (the column, the stage, a phone's rows), never as a whole.
   function enterBench(nodes) {
-    for (const part of nodes.bench.children) if (part !== nodes.code) enter(part, "enter");
+    for (const part of nodes.bench.children) enter(part, "enter");
   }
 
   function arrangementOf() {
@@ -435,15 +437,6 @@
     if (width < 900 && height > width) return "portrait";
     if (width < 1000 || height < 560) return "compact";
     return "desktop";
-  }
-
-  function codeWidth() {
-    const stage = STACK_WIDTH + STAGE_INSETS[0] + STAGE_INSETS[2];   // the least stage that keeps the figure unstacked
-    return Math.floor(Math.min(CODE_MOST, 0.42 * window.innerWidth, window.innerWidth - COLUMN - stage));
-  }
-
-  function codeBeside(layout) {
-    return window.innerWidth >= CODE_SIDE && (layout || page.layout) === "desktop" && codeWidth() >= CODE_LEAST;
   }
 
   function figureSize() {
@@ -477,8 +470,7 @@
     const bar = 49;                                                 // the bar, as it comes; a band's line where the lab has one
     const lab = page.view && page.view.bench && page.view.bench.lab;
     const band = lab && lab.controls.some(WIRE.band) ? 30 + BAND_BELOW + STAGE_GAP : 0;
-    const code = page.view && page.view.bench && page.view.bench.code.open && codeBeside("desktop") ? codeWidth() : 0;
-    return { width: Math.max(window.innerWidth - COLUMN - code - 40, 120), height: Math.max(window.innerHeight - bar - STAGE_INSETS[1] - band, 200), ratio };
+    return { width: Math.max(window.innerWidth - COLUMN - 40, 120), height: Math.max(window.innerHeight - bar - STAGE_INSETS[1] - band, 200), ratio };
   }
 
   // The room of each block's figure on show, in CSS pixels as laid out (gui/blocks.BlockCard: the column's content less
@@ -691,7 +683,7 @@
     page.signature = null;
     page.nodes = {};
     page.popover = null;                                             // a small window is the bench's: gone with it
-    closeCode();
+    stopHelp();                                                      // the help animations' too, their frames stopped
     const cover = view.cover;
     const focused = document.activeElement;                          // an option chosen by the arrows: the focus stays on its switch
     const inSwitch = focused && focused.closest ? (focused.closest(".mode-switch") ? "mode" : focused.closest(".track-switch") ? "track" : "") : "";
@@ -951,12 +943,16 @@
     const layout = arrangementOf();
     const signature = [bench.key, bench.step_key, view.language, view.mode, layout,
                        bench.lab.controls.map((c) => c.key + ":" + c.kind).join(",")].join("|");
-    let built = false, windowFocused = false;
+    let built = false, windowFocused = false, reopen = null;
     const step = bench.key + "|" + bench.step_key;
     if (page.screen !== "bench" || signature !== page.signature) {
       const entering = page.screen !== "bench" || page.entered !== step;   // a screen or a step that comes: not a language, a turn
       const old = page.nodes, active = document.activeElement;      // the small window open held the focus (the review's 4)
       windowFocused = !!(page.popover && old.popover && (old.popover.contains(active) || active === old.popButton));
+      // the clips open on the same step (a language, a turn): open again at the same clip and time once built
+      const help = page.help;
+      reopen = help && help.open && !entering ? { keys: help.keys.join("|"), index: help.index, t: help.t, playing: help.playing,
+                                                  keepFocus: !(old.help && old.help.contains(active)) } : null;
       page.layout = layout;
       buildBench(view);
       page.signature = signature;
@@ -972,12 +968,16 @@
       if (button && !button.hidden) button.focus({ preventScroll: true });
       else if (pill) pill.focus({ preventScroll: true });
     }
+    if (reopen) {
+      const items = WIRE.clips(bench.lab).items;
+      if (items.map((item) => item.key).join("|") === reopen.keys) openHelp(items, reopen);
+    }
     if (built && page.layout === "desktop" && !(meta && meta.width)) {   // the figure's box reserved at once: nothing moves
       const room = stageRoom();                                     // when the picture comes
       page.nodes.figureBox.style.width = room.width + "px";
       page.nodes.figureBox.style.height = room.height + "px";
     }
-    const bar = document.getElementById("bar");                     // a phone in landscape: the switch, "i" and View code in the bar
+    const bar = document.getElementById("bar");                     // a phone in landscape: the switch and "i" in the bar
     for (const old of bar.querySelectorAll(".bar-tools")) if (old !== page.nodes.barTools) old.remove();   // turned: no longer
     if (page.nodes.barTools && page.nodes.barTools.parentNode !== bar) bar.insertBefore(page.nodes.barTools, bar.querySelector(".sound"));
     for (const old of bar.querySelectorAll(".busy-note")) if (old !== page.nodes.busy) old.remove();
@@ -995,7 +995,6 @@
       page.needBlocks = Object.values(page.nodes.blockCards).some((card) => !card.node.hidden && !card.holder.hidden && !card.canvas.width);
     }
     placeReveal(bench.lab);
-    drawCode(bench.code);
     scheduleFrame(bench.lab.playing);
     if ((built && !pixels) || stale()) {
       ask("render", {}, { transient: true, group: "render" });       // a new canvas, or the page settled at another size
@@ -1038,7 +1037,6 @@
     const nodes = page.nodes = { controls: {}, commands: {} };
     const desktop = page.layout === "desktop";
     page.needImage = true;
-    page.codeShown = null;
     page.blocksAsked = null;
     const title = el("h2", { class: "lab-title" }, lab.title);
     setTip(title, lab.purpose);
@@ -1046,6 +1044,7 @@
     nodes.cardRows = el("div", { class: "card-rows" });
     nodes.card = el("div", { class: "card" }, nodes.cardHeading, nodes.cardRows);
     buildPopover();                                                 // a step's small window: its chip on the card, the window
+    buildHelp(lab, desktop);                                        // "How it works": its button and its small window
     const body = el("div", { class: "column-body" });
     // the view's band of a bench of more than two inputs stands over the figure on the desktop (ViewBand), its controls
     // and its chip out of the column; on a phone they stay in the dock, where they fit
@@ -1074,6 +1073,7 @@
       if (desktop && WIRE.foot(action)) nodes.footChips.push(chipButton(action, "foot-chip"));
       else chips.append(chipButton(action));
     }
+    if (!nodes.helpButton.parentNode) chips.append(nodes.helpButton);   // no label line to stand on (a phone): a chip
     body.append(chips);
     if (!desktop && (lab.controls.some(viewed) || lab.chips.some(viewed))) {   // the view's controls, after a rule
       const view = el("div", { class: "dock-view", role: "group", "aria-label": text("web.band") }, el("div", { class: "dock-rule", "aria-hidden": "true" }));
@@ -1128,10 +1128,9 @@
     nodes.figureBox.addEventListener("scroll", () => fold(nodes.figureBox, false), { passive: true });
     nodes.metrics = el("div", { class: "metrics" });
     nodes.table = el("div", { class: "lab-table", hidden: true });
-    nodes.code = el("aside", { class: "code-panel", hidden: true });
     const benchNode = page.layout === "portrait" ? phoneBench(lab, title, body)
                     : page.layout === "compact" ? landscapeBench(lab, title, body) : workbench(lab, title, body);
-    document.getElementById("screen").replaceChildren(benchNode, nodes.popScrim, nodes.popover);   // over the bench, never in it
+    document.getElementById("screen").replaceChildren(benchNode, nodes.helpScrim, nodes.help, nodes.popScrim, nodes.popover);   // over the bench
     nodes.bench = benchNode;
     wireFigure(nodes.canvas);
     if (observer) observer.disconnect();                            // the nodes of the bench built before are gone
@@ -1161,7 +1160,7 @@
 
   // The desktop's workbench (gui/lab_views.LabView.build_column): the column (title, the card's slot, the rule; the
   // controls and the step's blocks, which scroll; the foot: the status line, the filled command, "Next bench" once the
-  // bench is passed, Restore with View code at its right) beside the stage (the view's band, the figure; no strip: the
+  // bench is passed, Restore on its row) beside the stage (the view's band, the figure; no strip: the
   // step's measures are its blocks').
   function workbench(lab, title, body) {
     const nodes = page.nodes;
@@ -1171,43 +1170,29 @@
     const foot = el("div", { class: "column-foot" }, ...nodes.footChips, nodes.status);   // the foot's chips over the verdict
     if (nodes.filled) foot.append(nodes.filled);
     foot.append(nodes.next);
-    nodes.links = el("div", { class: "foot-links" }, nodes.restore);   // Restore, and View code at its right (footed)
-    nodes.links.append(el("div", { class: "foot-spring" }));
-    for (const link of lab.links) {
-      const button = el("button", { class: "link", type: "button", onclick: () => ask("action", { key: link.key }) }, link.label);
-      setTip(button, link.tip);
-      nodes.links.append(button);
-    }
-    foot.append(nodes.links);
+    foot.append(el("div", { class: "foot-links" }, nodes.restore));   // Restore, alone on its row
     const column = el("aside", { class: "column" }, head, nodes.popButton, body, foot);   // step 3's button: the rule's place
     nodes.column = column;
     nodes.body = body;
     body.addEventListener("scroll", () => fold(body, false), { passive: true });   // more under its edge: the edge fades
     nodes.stage = el("section", { class: "stage" }, nodes.panels, nodes.band, nodes.figureBox, nodes.table);
-    return el("div", { class: "bench desktop" }, column, nodes.stage, nodes.code);
+    return el("div", { class: "bench desktop" }, column, nodes.stage);
   }
 
-  // The pieces the two phone arrangements share (dense, style.css): the card's "i" and View code as icons; the dock (the
+  // The pieces the two phone arrangements share (dense, style.css): the card's "i" as an icon; the dock (the
   // column's controls in groups that snap, the only thing that scrolls at rest, its lower edge fading over the group that
   // peeks under it); the card's sheet behind "i" (over the dock and the figure, its head fixed while its card scrolls); the
   // foot (the status line on a line of its own while it says something, never a grey line; then one row: the filled
   // button, "Next bench" in its place once the bench is passed, Restore as an icon); the measures' strip, whose measures
   // snap and whose edges fade where more lies beyond. In portrait the dock has a handle at its top edge that expands it
   // over the figure (expandDock).
-  function phoneTools(lab) {
+  function phoneTools() {
     const nodes = page.nodes;
     nodes.info = el("button", { class: "phone-icon info", type: "button", "aria-expanded": "false", "aria-controls": "card-sheet",
                                 onclick: () => openSheet(nodes.sheet.hidden) },
                     el("span", { class: "info-glyph", "aria-hidden": "true" }, "i"));
     setTip(nodes.info, text("web.card.tip"));
-    const tools = el("div", { class: "phone-tools" }, nodes.info);
-    for (const link of lab.links) {
-      const button = el("button", { class: "phone-icon", type: "button", "aria-label": link.label,
-                                    onclick: () => ask("action", { key: link.key }) }, icon("book"));
-      setTip(button, link.tip);
-      tools.append(button);
-    }
-    return tools;
+    return el("div", { class: "phone-tools" }, nodes.info);
   }
 
   function dockSlot(title, body, handled) {
@@ -1346,27 +1331,27 @@
     return nodes.strip;
   }
 
-  // A phone in portrait: one screen. The switch's row (the panels, "i", View code), the figure's box, the strip on one
+  // A phone in portrait: one screen. The switch's row (the panels, "i"), the figure's box, the strip on one
   // line, the dock under its handle, the foot.
   function phoneBench(lab, title, body) {
     const nodes = page.nodes;
-    nodes.phoneRow = el("div", { class: "phone-row" }, nodes.panels, phoneTools(lab));
+    nodes.phoneRow = el("div", { class: "phone-row" }, nodes.panels, phoneTools());
     nodes.panels.addEventListener("scroll", () => peekSoon(nodes.panels), { passive: true });
     nodes.stage = el("section", { class: "stage" }, nodes.figureBox);
     const strip = phoneStrip();
     const slot = dockSlot(title, body, true);
     nodes.foot = phoneFoot(lab);
     nodes.scrim = benchScrim();
-    return el("div", { class: "bench portrait dense" }, nodes.phoneRow, nodes.stage, strip, nodes.scrim, slot, nodes.foot, nodes.code);
+    return el("div", { class: "bench portrait dense" }, nodes.phoneRow, nodes.stage, strip, nodes.scrim, slot, nodes.foot);
   }
 
   // A phone in landscape (and any short or narrow window): the desktop's places, nothing that scrolls but the dock. The
-  // column at the left (the dock and the foot, no title, the card behind "i"); the panel switch, "i" and View code in the
+  // column at the left (the dock and the foot, no title, the card behind "i"); the panel switch and "i" in the
   // bar (barTools); the stage: the figure fitted to its height, the measures in a column at its side (beside) or in a line
   // under it, as the bridge finds the panels larger.
   function landscapeBench(lab, title, body) {
     const nodes = page.nodes;
-    nodes.barTools = el("div", { class: "bar-tools" }, nodes.panels, phoneTools(lab));
+    nodes.barTools = el("div", { class: "bar-tools" }, nodes.panels, phoneTools());
     nodes.panels.addEventListener("scroll", () => peekSoon(nodes.panels), { passive: true });
     const slot = dockSlot(title, body, false);
     nodes.foot = phoneFoot(lab);
@@ -1374,7 +1359,7 @@
     nodes.stage = el("section", { class: "stage" }, nodes.figureBox);
     nodes.stage.append(phoneStrip());
     nodes.scrim = benchScrim();
-    return el("div", { class: "bench compact dense" }, nodes.scrim, nodes.column, nodes.stage, nodes.code);
+    return el("div", { class: "bench compact dense" }, nodes.scrim, nodes.column, nodes.stage);
   }
 
   // The card's sheet, opened over the dock and the figure (focus goes into it) or closed (focus back to its "i"): as tall
@@ -1582,14 +1567,23 @@
   function labelLine(control, parts) {
     const label = el("div", { class: "control-label" }, control.label);
     const copies = WIRE.onLine(control);
+    const helped = page.layout === "desktop" && !!page.nodes.helpButton && control.key === page.nodes.helpRow;
+    if (helped) {                                                   // "How it works" at the line's end, in no more height
+      return el("div", { class: "label-line helped" + (copies.length ? " copied" : "") }, label, el("div", { class: "foot-spring" }),
+                ...lineCopies(copies, parts).map((copy) => copy.button), page.nodes.helpButton);
+    }
     if (!copies.length) return label;
+    return el("div", { class: "label-line" }, label, el("div", { class: "foot-spring" }), ...lineCopies(copies, parts).map((copy) => copy.button));
+  }
+
+  function lineCopies(copies, parts) {
     parts.copies = copies.map((action) => {
       const name = el("span", { class: "chip-label" });
       const button = el("button", { class: "chip slim", type: "button", onclick: () => ask("action", { key: action.key }) },
                         action.mark ? icon(action.mark, "mark") : null, name);
       return { key: action.key, button, label: name };
     });
-    return el("div", { class: "label-line" }, label, el("div", { class: "foot-spring" }), ...parts.copies.map((copy) => copy.button));
+    return parts.copies;
   }
 
   // A slider and the text beside it. A slider read at every step it is dragged through sends each (the latest wins); one
@@ -1763,6 +1757,7 @@
     fillCard(nodes.cardHeading, nodes.cardRows, lab.card);
     nodes.card.hidden = !(lab.card.heading || lab.card.rows.length);
     updatePopover(lab);
+    updateHelp(lab);
     for (const control of lab.controls) updateControl(control, lab);
     for (const action of commandsOf(lab)) updateCommand(action);
     if (nodes.stageName) {
@@ -2033,13 +2028,13 @@
   // controls stand under the button by the column's spacing between groups (placeButton), never higher than in steps 1, 2; the
   // title, the slot and the foot do not move. A quiet command, its icon before its name, its tooltip the window's or,
   // disabled, why it cannot open (aria-disabled: still reached, and it says why). Pressed, the window (PopoverCard) opens: a card one tone lighter than the cards (--hover:
-  // panels.POPOVER_TONE), the lab's figure drawn by the bridge once asked (op "popover"; a ring turns until it comes) and
-  // the link "View code"; at the button's right over the figure on the desktop, its top at the button's (clear of the
+  // panels.POPOVER_TONE), the lab's figure drawn by the bridge once asked (op "popover"; a ring turns until it comes),
+  // at the button's right over the figure on the desktop, its top at the button's (clear of the
   // column; under the card where it has no room at the right), centred on a phone and never wider than the screen (its
   // figure scaled down to fit). A press outside lands on a clear layer over the page and is taken (it does nothing
   // else, even released outside the browser); Escape, the button and the focus leaving it close it too, and a step, a
   // language or the cover builds the bench again without it (the focus then on the new button, or the step's pill).
-  // The focus goes to its link as it opens, back to the button as it closes.
+  // The focus goes to the window as it opens, back to the button as it closes.
   function buildPopover() {
     const nodes = page.nodes;
     page.popover = null;
@@ -2054,10 +2049,9 @@
     nodes.popWait = el("span", { class: "popover-wait", "aria-hidden": "true" });
     nodes.popPlot = el("div", { class: "popover-plot" }, nodes.popCanvas, nodes.popWait);
     nodes.popSaid = el("p", { class: "visually-hidden", id: "lab-popover-said" });   // what it shows, as names and numbers
-    nodes.popLink = el("button", { class: "link popover-link", type: "button", onclick: popoverCode });
     nodes.popover = el("div", { class: "popover", id: "lab-popover", role: "dialog", tabindex: "-1", "aria-describedby": "lab-popover-said",
-                                hidden: true }, nodes.popPlot, nodes.popSaid, el("div", { class: "popover-foot" }, nodes.popLink));
-    // the focus leaving it (Tab past its link, Shift+Tab out of it, another window): closed, as the desktop's popup
+                                hidden: true }, nodes.popPlot, nodes.popSaid);
+    // the focus leaving it (Tab or Shift+Tab out of it, another window): closed, as the desktop's popup
     nodes.popover.addEventListener("focusout", (event) => {
       const to = event.relatedTarget;
       if (page.popover && !(to && (nodes.popover.contains(to) || to === nodes.popButton))) closePopover(false);
@@ -2065,11 +2059,15 @@
     // the layer that takes a press outside the window: closed on the press, the layer gone once the press is lifted,
     // wherever it is lifted (the press captured: a release outside the browser still reaches it)
     nodes.popScrim = el("div", { class: "popover-scrim", "aria-hidden": "true", hidden: true });
-    const lift = () => { nodes.popScrim.hidden = true; };
+    let held = false;                                               // lifted only by the press it took (not one that passed)
+    const lift = () => { if (held) { held = false; nodes.popScrim.hidden = true; } };
     nodes.popScrim.addEventListener("pointerdown", (event) => {
       event.preventDefault();
+      held = true;
       try { nodes.popScrim.setPointerCapture(event.pointerId); } catch (error) { /* a pointer gone already */ }
-      closePopover(true, true, true);
+      const passes = pressedOn(page.nodes.helpButton, event);       // the other small window's button: one press goes through
+      closePopover(!passes, true, true);
+      if (passes) toggleHelp({ detail: 1 });
     });
     nodes.popScrim.addEventListener("pointerup", lift);
     nodes.popScrim.addEventListener("pointercancel", lift);
@@ -2166,14 +2164,12 @@
   function openPopover(popover) {
     const nodes = page.nodes;
     hideTip();
+    closeHelp(false);                                               // one small window at a time
     page.popover = { key: popover.key, size: [popover.width, popover.height], drawn: false };
     nodes.popButton.setAttribute("aria-expanded", "true");
     nodes.popover.setAttribute("aria-label", popover.label);
     nodes.popover.setAttribute("aria-busy", "true");
     nodes.popSaid.textContent = "";
-    nodes.popLink.textContent = popover.link;
-    nodes.popLink.hidden = !popover.reading;
-    setTip(nodes.popLink, popover.code_tip || "");
     nodes.popCanvas.hidden = true;                                  // the ring turns until the lab's figure comes
     nodes.popWait.hidden = false;
     sizePopover();
@@ -2181,7 +2177,7 @@
     nodes.popScrim.hidden = false;
     nodes.popover.hidden = false;
     placePopover();
-    (nodes.popLink.hidden ? nodes.popover : nodes.popLink).focus({ preventScroll: true });
+    nodes.popover.focus({ preventScroll: true });
     ask(WIRE.op.popover, { key: popover.key });
   }
 
@@ -2283,11 +2279,987 @@
     if (!canvas.hidden) align(canvas, page.popover.scale === 1 && page.popover.ratio === Math.min(window.devicePixelRatio || 1, MOST_RATIO));
   }
 
-  function popoverCode(event) {
+  // ---------------------------------------------------------------- the help animations (gui/clip_view.py)
+  // The button "How it works": on the desktop a slim chip at the end of the label line of the control the lab names
+  // (Lab.clip_row; in no more height than the label: nothing in the column moves), on a phone a chip of the dock; F1 too.
+  // Pressed, the small window opens at once (a ring turns until its clip comes): the clips the step offers (a tab each
+  // where it offers two), each fetched once as the build wrote it, only when it is first shown. Its player is the
+  // window's: clipFrame is clips.frame (the same tracks, linear, smooth or step, the same items alive), clipPaint its
+  // Painter (the same pens, marks, hatches, halos and text baselines), on a canvas as many device pixels as the screen
+  // has; it plays at once (paused at the end of the first stage where the reader turned motion off), rests on the last
+  // frame, then plays again; a stage pressed while paused rests on that stage's end, Right on the last stage at the clip's
+  // end, paused. Tab walks the card's own chain (play, the tabs, the stage bar, the close mark, round); F1 in a typed field
+  // opens it without taking the focus; a press on the other small window's button closes one and opens the other (one
+  // press: `passes`). It draws only while it is open, on
+  // screen and playing (requestAnimationFrame; a hidden page or a step that leaves stops it). What does not change over
+  // the clip, or changes only in its opacity, is drawn once into a layer and laid on the canvas at each frame.
+  // Desktop: at the button's right over the figure, clear of the column, and as far right as the stage lets it
+  // (CLIP_STAGE_AIR from its right edge: the design space in sight; under the button where it has no room at the right),
+  // the clip scaled down only where the screen cannot hold it, no text of it under 10 px. Phone: a sheet over
+  // the whole bench, the two regions side by side where they fit at a size whose smallest text keeps CLIP_TEXT_LEAST,
+  // otherwise one under the other, each scaled on its own to the width (never enlarged), the drawing scrolling inside
+  // the sheet, the caption and the transport fixed under it.
+  const CLIP_SIZE = [680, 400];          // clips.DESKTOP: the clip's two regions side by side, before its data comes
+  const CLIP_BESIDE = 10, CLIP_UNDER = 6, CLIP_EDGE = 8;   // gui/clip_view.BESIDE, UNDER, EDGE
+  const CLIP_DESK_TEXT_LEAST = 10, CLIP_STEP_MOST = 0.1;  // gui/clip_view.TEXT_LEAST (so SCALE_LEAST: 10 / the least role), STEP_MOST
+  const CLIP_STAGE_AIR = 16;             // gui/clip_view.STAGE_AIR: from the stage's right edge to the card, where it stands there
+  const CLIP_HATCH = 5, CLIP_HALO = 4, CLIP_RADIUS = 8;   // gui/clip_view.HATCH, HALO, CANVAS_RADIUS
+  const CLIP_OPACITY_LEAST = 0.004;      // clips.OPACITY_LEAST: an item at or below it is not painted
+  const CLIP_TEXT_LEAST = 11;            // CSS pixels: a phone's least text of a clip (its regions scaled on their own)
+  const CLIP_STACK_GAP = 8;              // a phone: between the two regions one under the other
+  const CLIP_LAYER_WEIGHT = 40;          // what a run of constant items costs before it is drawn once into a layer
+  const CLIP_LAYER_MARGIN = 24;          // layout pixels a layer reaches beyond its region (a halo, a mark on the edge)
+  const CLIP_REST_END = 0.001;           // seconds before a stage's end where a paused seek rests (still that stage)
+  const CLIP_STATS = 4000;               // frames kept for the walk's measure
+  const clipFiles = new Map();           // "language|key" -> the promise of its data (fetched once, on demand)
+  const clipStats = { paints: [], intervals: [] };
+
+  function pressedOn(node, event) {                                 // a press at a button shown (under a press-outside layer)
+    if (!node || node.hidden || !node.isConnected) return false;
+    const box = node.getBoundingClientRect();
+    return box.width > 0 && event.clientX >= box.left && event.clientX < box.right && event.clientY >= box.top && event.clientY < box.bottom;
+  }
+
+  function motionAllowed() {
+    return !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function buildHelp(lab, desktop) {
+    stopHelp();
+    const nodes = page.nodes;
+    nodes.helpRow = WIRE.clips(lab).row;                            // its label line holds the button on the desktop only
+    nodes.helpButton = el("button", { class: "chip help-chip" + (desktop ? " slim" : ""), type: "button", hidden: true, "aria-haspopup": "dialog",
+                                      "aria-expanded": "false", "aria-controls": "lab-clip", onclick: (event) => toggleHelp(event) },
+                          icon("play", "mark"), el("span", { class: "chip-label" }, text("clip.button")));
+    setTip(nodes.helpButton, text("clip.button_tip"));
+    const keyed = () => nodes.helpButton.classList.remove("pointed");
+    nodes.helpButton.addEventListener("keydown", keyed);
+    nodes.helpButton.addEventListener("blur", keyed);
+    nodes.helpHeading = el("span", { class: "clip-heading" }, text("clip.heading"));
+    nodes.helpTitle = el("span", { class: "clip-title" });
+    nodes.helpTabs = el("div", { class: "segmented clip-tabs", role: "tablist", "aria-label": text("clip.heading"), hidden: true });
+    nodes.helpClose = el("button", { class: "transport-button clip-close", type: "button", "aria-label": text("clip.close"),
+                                     onclick: (event) => closeHelp(true, false, !!event.detail) }, icon("close"));
+    setTip(nodes.helpClose, text("clip.close_tip"));
+    const head = el("div", { class: "clip-head" }, nodes.helpHeading, nodes.helpTitle, nodes.helpTabs, el("div", { class: "foot-spring" }), nodes.helpClose);
+    nodes.helpCanvas = el("canvas", { class: "clip-canvas", role: "img" });
+    nodes.helpWait = el("span", { class: "popover-wait clip-wait", "aria-hidden": "true" });
+    nodes.helpStage = el("div", { class: "clip-stage" }, nodes.helpCanvas, nodes.helpWait);
+    nodes.helpNumber = el("span", { class: "clip-number", "aria-hidden": "true" });
+    nodes.helpWords = el("span", {});
+    nodes.helpSaid = el("span", { class: "clip-said" }, nodes.helpNumber, nodes.helpWords);   // one line: in the middle of the box
+    nodes.helpCaption = el("p", { class: "clip-caption", "aria-live": "polite" }, nodes.helpSaid);
+    nodes.helpPlay = el("button", { class: "transport-button clip-play", type: "button", onclick: () => togglePlay() });
+    nodes.helpBar = el("div", { class: "clip-bar", role: "group", tabindex: "0", "aria-label": text("clip.progress") });   // a stop, ringed
+    setTip(nodes.helpBar, text("clip.progress_tip"));
+    nodes.helpClock = el("span", { class: "clip-clock" });
+    setTip(nodes.helpClock, text("clip.clock_tip"));
+    const transport = el("div", { class: "clip-transport" }, nodes.helpPlay, nodes.helpBar, nodes.helpClock);
+    const sheet = desktop ? "" : page.layout === "compact" ? " clip-sheet wide" : " clip-sheet";   // landscape: the transport beside the head
+    nodes.help = el("div", { class: "clip-card" + sheet, id: "lab-clip", role: "dialog", tabindex: "-1", hidden: true },
+                    head, nodes.helpStage, nodes.helpCaption, transport);
+    nodes.help.addEventListener("keydown", helpKey);
+    // the layer that takes a press outside the window (gui/clip_view.ClipCard.eventFilter): closed on the press, taken
+    nodes.helpScrim = el("div", { class: "popover-scrim", "aria-hidden": "true", hidden: true });
+    let held = false;                                               // lifted only by the press it took (not one that passed)
+    const lift = () => { if (held) { held = false; nodes.helpScrim.hidden = true; } };
+    nodes.helpScrim.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      held = true;
+      try { nodes.helpScrim.setPointerCapture(event.pointerId); } catch (error) { /* a pointer gone already */ }
+      const passes = pressedOn(page.nodes.popButton, event);        // the other small window's button: one press goes through
+      closeHelp(!passes, true, true);
+      if (passes) togglePopover({ detail: 1 });
+    });
+    nodes.helpScrim.addEventListener("pointerup", lift);
+    nodes.helpScrim.addEventListener("pointercancel", lift);
+    nodes.helpScrim.addEventListener("lostpointercapture", lift);
+    nodes.helpScrim.addEventListener("wheel", () => closeHelp(false), { passive: true });
+  }
+
+  // The button shown where the step offers a clip; the window open closes when the clips offered change (another method).
+  function updateHelp(lab) {
+    const nodes = page.nodes, button = nodes.helpButton;
+    if (!button) return;
+    const items = WIRE.clips(lab).items;
+    button.hidden = !items.length;
+    const help = page.help;
+    if (help && help.open && items.map((item) => item.key).join("|") !== help.keys.join("|")) closeHelp(false);
+  }
+
+  // `keep`: the focus stays where it is (F1 in a typed field).
+  function toggleHelp(event, keep) {
+    if (page.help && page.help.open) {
+      closeHelp(true, false, !!(event && event.detail));
+      return;
+    }
     const lab = page.view && page.view.bench && page.view.bench.lab;
-    const popover = lab ? WIRE.popover(lab) : null;
-    closePopover(true, false, !!(event && event.detail));
-    if (popover && popover.reading) ask(WIRE.op.code, { open: true, reading: popover.reading });
+    const items = lab ? WIRE.clips(lab).items : [];
+    if (items.length) openHelp(items, { pointer: !!(event && event.detail), keepFocus: !!keep });
+  }
+
+  // Opened with the clips of `items`, at the clip `index` and time `t` (a bench built again under it: the same place),
+  // playing unless the reader turned motion off (then paused at the end of the first stage) or `playing` says.
+  function openHelp(items, state) {
+    const nodes = page.nodes;
+    state = state || {};
+    hideTip();
+    closePopover(false);
+    stopHelp();
+    const playing = state.playing === undefined ? motionAllowed() : state.playing;
+    const help = page.help = { open: true, keys: items.map((item) => item.key), items, index: -1, t: 0, rest: 0, playing,
+                               data: null, scale: 1, raf: 0, last: 0, painted: null, layers: null, fonts: null, stage: -1,
+                               restAtEnd: !playing && state.t === undefined };
+    nodes.helpButton.setAttribute("aria-expanded", "true");
+    nodes.helpButton.classList.add("open");
+    nodes.helpTabs.replaceChildren();
+    const many = items.length > 1;
+    nodes.helpTabs.hidden = !many;
+    nodes.helpTitle.hidden = many;
+    if (many) {
+      items.forEach((item, index) => {
+        const tab = el("button", { class: "segment", type: "button", role: "tab", "aria-selected": "false", "aria-controls": "lab-clip",
+                                   onclick: () => chooseClip(index) }, item.title);
+        setTip(tab, text("clip.tab_tip", { method: item.title }));
+        nodes.helpTabs.append(tab);
+      });
+    }
+    nodes.help.hidden = false;
+    if (page.layout === "desktop") nodes.helpScrim.hidden = false;
+    else {                                                          // a sheet over the whole screen: nothing behind it reached
+      if (nodes.bench) nodes.bench.inert = true;
+      const bar = document.getElementById("bar");
+      if (bar) bar.inert = true;
+    }
+    chooseClip(Math.max(0, Math.min(state.index || 0, items.length - 1)), state.t);
+    if (!state.keepFocus) nodes.helpPlay.focus({ preventScroll: true });
+  }
+
+  function chooseClip(index, t) {
+    const help = page.help, nodes = page.nodes;
+    if (!help || index === help.index) return;
+    help.index = index;
+    help.t = t || 0;
+    help.rest = 0;
+    help.data = null;
+    help.layers = null;
+    help.painted = null;
+    help.stage = -1;
+    const item = help.items[index];
+    for (const [at, tab] of [...nodes.helpTabs.children].entries()) {
+      tab.classList.toggle("checked", at === index);
+      tab.setAttribute("aria-selected", String(at === index));
+    }
+    rove(nodes.helpTabs);
+    nodes.helpTitle.textContent = item.title;
+    const name = text("clip.player", { method: item.title });
+    nodes.help.setAttribute("aria-label", name);
+    nodes.helpCanvas.setAttribute("aria-label", name);
+    nodes.help.setAttribute("aria-busy", "true");
+    nodes.helpWait.hidden = false;
+    nodes.helpBar.replaceChildren();
+    nodes.helpNumber.textContent = "";
+    nodes.helpWords.textContent = "";
+    nodes.helpClock.textContent = "";
+    runHelp();
+    placeHelp();
+    clipFile(item.key).then((data) => {
+      if (page.help !== help || help.index !== index) return;
+      help.data = data;
+      if (help.restAtEnd) help.t = stageEnd(data, 0);              // paused: the first stage drawn whole
+      help.restAtEnd = false;
+      nodes.helpWait.hidden = true;
+      nodes.help.removeAttribute("aria-busy");
+      buildStageBar(data);
+      fitCaption();
+      placeHelp();
+      showHelpTime(true);
+      runHelp();
+      if (document.fonts && document.fonts.load) {                  // a canvas loads no face: asked for the clip's glyphs,
+        const fonts = clipFonts(data), glyphs = clipGlyphs(data);   // then the texts measured and drawn again
+        Promise.all(Object.values(fonts).map((font) => document.fonts.load(font.css, glyphs).catch(() => null))).then(() => {
+          if (page.help !== help || !help.data) return;
+          help.fonts = null;
+          help.layers = null;
+          clipWidths.clear();
+          fitCaption();
+          showHelpTime(true);
+        });
+      }
+    }, (error) => {
+      if (page.help !== help) return;
+      closeHelp(true);
+      showError(String(error));
+    });
+  }
+
+  function clipGlyphs(data) {                                       // every character the clip's texts draw, once each
+    const seen = new Set();
+    const add = (value) => {
+      if (isTrack(value)) value.values.forEach(add);
+      else if (typeof value === "string") for (const glyph of value) seen.add(glyph);
+    };
+    for (const region of data.regions) for (const item of region.items) if (item.kind === "text") add(item.string);
+    return [...seen].join("") || "x";
+  }
+
+  function clipFile(key) {
+    const name = language + "|" + key;
+    if (!clipFiles.has(name)) {
+      const asked = fetch(WIRE.clipAddress(language, key, BUILD)).then((response) => {
+        if (!response.ok) throw new Error(response.status + " " + response.url);
+        return response.json();
+      });
+      asked.catch(() => clipFiles.delete(name));
+      clipFiles.set(name, asked);
+    }
+    return clipFiles.get(name);
+  }
+
+  // Closed: hidden, its frames stopped, the button says so and, `refocus`, takes the focus back where the window or the
+  // button held it (ringed only when the keyboard closed it: `pointer`, a press did). `keepLayer`: a press outside is
+  // under way, its layer stays until the press is lifted.
+  function closeHelp(refocus, keepLayer, pointer) {
+    const nodes = page.nodes;
+    if (!nodes.help) return;
+    if (!keepLayer && nodes.helpScrim) nodes.helpScrim.hidden = true;
+    const help = page.help;
+    if (!help || !help.open) return;
+    const active = document.activeElement;
+    const held = nodes.help.contains(active) || active === nodes.helpButton || active === document.body || !active;
+    stopHelp();
+    if (refocus && held && !nodes.helpButton.hidden && nodes.helpButton.isConnected) {
+      nodes.helpButton.classList.toggle("pointed", !!pointer);
+      nodes.helpButton.focus({ preventScroll: true });
+    }
+  }
+
+  // The window gone without a word (a step, the cover, a language built again): no frame asked any more.
+  function stopHelp() {
+    const help = page.help, nodes = page.nodes || {};
+    if (help) {
+      help.open = false;
+      if (help.raf) cancelAnimationFrame(help.raf);
+      help.raf = 0;
+    }
+    page.help = null;
+    if (nodes.help) nodes.help.hidden = true;
+    if (nodes.bench) nodes.bench.inert = false;
+    const bar = document.getElementById("bar");
+    if (bar) bar.inert = false;
+    if (nodes.helpButton) {
+      nodes.helpButton.setAttribute("aria-expanded", "false");
+      nodes.helpButton.classList.remove("open");
+    }
+  }
+
+  // The card's own Tab chain: play, the tabs, the stage bar, the close mark (ClipCard.chain: Tab walks it round, never out).
+  function helpChain() {
+    const nodes = page.nodes;
+    const tabs = nodes.helpTabs.hidden ? [] : [...nodes.helpTabs.children];
+    return [nodes.helpPlay, ...tabs, nodes.helpBar, nodes.helpClose];
+  }
+
+  // Tab and Shift+Tab walk the card's chain; Space plays or pauses (the play button's own press does it there; never on
+  // the close mark or the tabs), Left and Right go to the stage before or after (not in the tabs, whose arrows choose a
+  // tab): gui/clip_view.ClipCard.eventFilter.
+  function helpKey(event) {
+    const help = page.help, nodes = page.nodes;
+    if (!help || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target, inTabs = nodes.helpTabs.contains(target);
+    if (event.key === "Tab") {
+      event.preventDefault();
+      const chain = helpChain(), at = chain.indexOf(document.activeElement);
+      const from = at >= 0 ? at : event.shiftKey ? 0 : -1;
+      chain[(from + (event.shiftKey ? -1 : 1) + chain.length) % chain.length].focus({ preventScroll: true });
+    } else if (event.key === " " && target !== nodes.helpPlay && target !== nodes.helpClose && !inTabs) {
+      event.preventDefault();
+      if (!event.repeat) togglePlay();
+    } else if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && !inTabs) {
+      event.preventDefault();
+      stepClip(event.key === "ArrowLeft" ? -1 : 1);
+    }
+  }
+
+  // ---- the model: explorers/clips.py's Track.at, frame
+  function isTrack(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value) && "track" in value;
+  }
+
+  function clipBlend(a, b, s) {
+    if (Array.isArray(a)) return a.map((x, at) => clipBlend(x, b[at], s));
+    return a + (b - a) * s;
+  }
+
+  function clipAt(track, t) {
+    const times = track.track, values = track.values, last = times.length - 1;
+    if (t <= times[0]) return values[0];
+    if (t >= times[last]) return values[last];
+    let low = 0, high = times.length;                               // bisect_right(times, t)
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (t < times[middle]) high = middle;
+      else low = middle + 1;
+    }
+    const i = low - 1;
+    if (track.mode === "step") return values[i];
+    let s = (t - times[i]) / (times[i + 1] - times[i]);
+    if (track.mode === "smooth") s = s * s * (3 - 2 * s);
+    return clipBlend(values[i], values[i + 1], s);
+  }
+
+  function clipAlive(item, t) {
+    const during = item.during;
+    return !during || (during[0] <= t && (during[1] === null || t < during[1]));
+  }
+
+  function clipResolve(item, t) {
+    if (!clipAlive(item, t)) return null;
+    const shape = {};
+    for (const name in item) if (name !== "during") shape[name] = isTrack(item[name]) ? clipAt(item[name], t) : item[name];
+    return shape.opacity <= CLIP_OPACITY_LEAST ? null : shape;
+  }
+
+  function stageAt(data, t) {                                       // Clip.stage_at
+    let found = 0;
+    data.stages.forEach((stage, at) => { if (stage[0] <= t) found = at; });
+    return found;
+  }
+
+  function stageEnd(data, index) {                                  // the last instant still of stage `index`
+    return index + 1 < data.stages.length ? Math.max(data.stages[index][0], data.stages[index + 1][0] - CLIP_REST_END) : data.duration;
+  }
+
+  function clipFrame(data, t) {                                     // clips.frame
+    t = Math.min(Math.max(Number(t), 0), data.duration);
+    const stage = stageAt(data, t), regions = {};
+    for (const region of data.regions) {
+      regions[region.name] = [];
+      for (const item of region.items) {
+        const shape = clipResolve(item, t);
+        if (shape) regions[region.name].push(shape);
+      }
+    }
+    return { t, stage, number: String(stage + 1), caption: data.stages[stage][1], regions };
+  }
+
+  // ---- the painter: gui/clip_view.Painter
+  let clipInks = null;
+  function clipInk(name) {
+    if (!clipInks) clipInks = {};
+    if (!(name in clipInks)) {
+      clipInks[name] = getComputedStyle(document.documentElement).getPropertyValue("--palette-" + name.toLowerCase().replace(/_/g, "-")).trim();
+    }
+    return clipInks[name];
+  }
+
+  function clipRgba(name, alpha) {
+    const hex = clipInk(name);
+    const a = alpha === undefined || alpha === null ? 1 : Math.max(0, Math.min(1, alpha));
+    if (a >= 1) return hex;
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+  }
+
+  function clipPen(ctx, name, width, dash) {
+    ctx.strokeStyle = clipRgba(name, 1);
+    ctx.lineWidth = width;
+    ctx.lineJoin = "round";
+    if (dash && dash.length) {
+      ctx.lineCap = "butt";
+      ctx.setLineDash(dash.map((length) => Math.max(length, 0.01 * Math.max(width, 1e-6))));
+    } else {
+      ctx.lineCap = "round";
+      ctx.setLineDash([]);
+    }
+  }
+
+  function clipRounded(ctx, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2));
+    if (!r) { ctx.rect(x, y, w, h); return; }
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function clipPoints(ctx, points) {
+    points.forEach((p, at) => (at ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+  }
+
+  function clipFill(ctx, shape, rule) {
+    if (shape.fill) {
+      ctx.fillStyle = clipRgba(shape.fill, shape.fill_opacity);
+      ctx.fill(rule);
+    }
+    if (shape.stroke) {
+      clipPen(ctx, shape.stroke, shape.width, shape.dash || []);
+      ctx.stroke();
+    }
+  }
+
+  // The fonts of the roles (clips.ROLES: a face, a size in layout pixels, a weight): the page's faces (--clip-sans,
+  // --clip-mono: Selawik and the symbols it lacks; Consolas or the system's monospace and the same symbols), measured once.
+  function clipFonts(data) {
+    const style = getComputedStyle(document.documentElement);
+    const families = { sans: style.getPropertyValue("--clip-sans").trim(), mono: style.getPropertyValue("--clip-mono").trim() };
+    const ctx = document.createElement("canvas").getContext("2d");
+    const fonts = {};
+    for (const [role, made] of Object.entries(data.roles)) {
+      const css = `${made.weight} ${made.size}px ${families[made.face]}`;
+      ctx.font = css;
+      const metrics = ctx.measureText("Hg");
+      fonts[role] = { css, ascent: metrics.fontBoundingBoxAscent, descent: metrics.fontBoundingBoxDescent };
+    }
+    return fonts;
+  }
+
+  // A hatch's diagonals as one path, made once per box and kept (a box that moves makes a new one; the oldest go first):
+  // the same lines as drawing them each frame, without rebuilding them.
+  const clipHatches = new Map();
+  const CLIP_HATCHES_MOST = 256;
+  const clipWidths = new Map();                                     // a text's width by its font and string, measured once
+  const CLIP_WIDTHS_MOST = 4096;
+  function clipHatch(x, y, w, h) {
+    const key = `${x},${y},${w},${h}`;
+    let path = clipHatches.get(key);
+    if (!path) {
+      path = new Path2D();
+      for (let d = -h; d < w; d += CLIP_HATCH) {
+        path.moveTo(x + d, y + h);
+        path.lineTo(x + d + h, y);
+      }
+      if (clipHatches.size >= CLIP_HATCHES_MOST) clipHatches.delete(clipHatches.keys().next().value);
+      clipHatches.set(key, path);
+    }
+    return path;
+  }
+
+  const CLIP_KINDS = {
+    line(ctx, shape) {
+      clipPen(ctx, shape.colour, shape.width, shape.dash);
+      ctx.beginPath();
+      ctx.moveTo(shape.a[0], shape.a[1]);
+      ctx.lineTo(shape.b[0], shape.b[1]);
+      ctx.stroke();
+    },
+    polyline(ctx, shape) {
+      clipPen(ctx, shape.colour, shape.width, shape.dash);
+      ctx.beginPath();
+      clipPoints(ctx, shape.points);
+      if (shape.closed) ctx.closePath();
+      ctx.stroke();
+    },
+    path(ctx, shape) {
+      ctx.beginPath();
+      for (const line of shape.lines) if (line.length) clipPoints(ctx, line);
+      clipPen(ctx, shape.colour, shape.width, shape.dash);
+      ctx.stroke();
+    },
+    polygon(ctx, shape) {
+      ctx.beginPath();
+      clipPoints(ctx, shape.points);
+      ctx.closePath();
+      clipFill(ctx, shape, "evenodd");                              // QPainter.drawPolygon's odd-even rule
+    },
+    circle(ctx, shape) {
+      ctx.beginPath();
+      ctx.arc(shape.centre[0], shape.centre[1], Number(shape.radius), 0, 2 * Math.PI);
+      clipFill(ctx, shape, "nonzero");
+    },
+    rect(ctx, shape) {
+      const [x, y] = shape.corner, [w, h] = shape.size, radius = Number(shape.radius);
+      if (shape.fill) {
+        ctx.beginPath();
+        clipRounded(ctx, x, y, w, h, radius);
+        ctx.fillStyle = clipRgba(shape.fill, shape.fill_opacity);
+        ctx.fill();
+      }
+      if (shape.hatch) {                                            // thin diagonals: an empty interval, never colour alone
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+        clipPen(ctx, shape.hatch, 1, []);
+        ctx.stroke(clipHatch(x, y, w, h));
+        ctx.restore();
+      }
+      if (shape.stroke) {
+        const inset = shape.width / 2;
+        clipPen(ctx, shape.stroke, shape.width, []);
+        ctx.beginPath();
+        clipRounded(ctx, x + inset, y + inset, w - 2 * inset, h - 2 * inset, radius);
+        ctx.stroke();
+      }
+    },
+    mark(ctx, shape) {
+      const [x, y] = shape.centre, size = Number(shape.size), angle = Number(shape.angle);
+      ctx.beginPath();
+      if (shape.shape === "diamond") {
+        clipPoints(ctx, [[x, y - size], [x + size, y], [x, y + size], [x - size, y]]);
+        ctx.closePath();
+      } else if (shape.shape === "square") {
+        ctx.rect(x - size, y - size, 2 * size, 2 * size);
+      } else if (shape.shape === "cross") {
+        ctx.moveTo(x - size, y - size);
+        ctx.lineTo(x + size, y + size);
+        ctx.moveTo(x - size, y + size);
+        ctx.lineTo(x + size, y - size);
+        clipPen(ctx, shape.stroke || shape.fill || "WHITE", shape.width, []);
+        ctx.stroke();
+        return;
+      } else {                                                      // a triangle pointing along `angle`
+        const back = angle + Math.PI;
+        clipPoints(ctx, [[x + size * Math.cos(angle), y + size * Math.sin(angle)],
+                         [x + size * Math.cos(back + 0.6), y + size * Math.sin(back + 0.6)],
+                         [x + size * Math.cos(back - 0.6), y + size * Math.sin(back - 0.6)]]);
+        ctx.closePath();
+      }
+      if (shape.fill) {
+        ctx.fillStyle = clipRgba(shape.fill, 1);
+        ctx.fill();
+      }
+      if (shape.stroke) {
+        clipPen(ctx, shape.stroke, shape.width, []);
+        ctx.stroke();
+      }
+    },
+    text(ctx, shape, fonts) {
+      const font = fonts[shape.role], string = String(shape.string);
+      ctx.font = font.css;
+      let [x, y] = shape.at;
+      const known = font.css + "|" + string;
+      let wide = clipWidths.get(known);
+      if (wide === undefined) {
+        wide = ctx.measureText(string).width;
+        if (clipWidths.size >= CLIP_WIDTHS_MOST) clipWidths.clear();
+        clipWidths.set(known, wide);
+      }
+      if (shape.align === "center") x -= wide / 2;
+      else if (shape.align === "right") x -= wide;
+      const baseline = y + (font.ascent - font.descent) / 2;       // y is the middle of the line
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      if (shape.halo) {
+        ctx.lineWidth = CLIP_HALO;
+        ctx.lineJoin = "round";
+        ctx.setLineDash([]);
+        ctx.strokeStyle = clipInk("BACKGROUND");
+        ctx.strokeText(string, x, baseline);
+      }
+      ctx.fillStyle = clipRgba(shape.colour, 1);
+      ctx.fillText(string, x, baseline);
+    },
+  };
+
+  function clipPaint(ctx, shape, fonts, alpha) {
+    ctx.save();
+    if (shape.clip) {
+      ctx.beginPath();
+      ctx.rect(shape.clip[0], shape.clip[1], shape.clip[2], shape.clip[3]);
+      ctx.clip();
+    }
+    ctx.globalAlpha = Math.max(0, Math.min(1, shape.opacity)) * (alpha === undefined ? 1 : alpha);
+    CLIP_KINDS[shape.kind](ctx, shape, fonts);
+    ctx.restore();
+  }
+
+  // ---- layers: what costs and does not change drawn once. A region's items in their order are cut into runs: a run of
+  // items with no track (drawn into one layer per set of them alive), an item whose opacity alone changes (its own layer,
+  // laid with that opacity), the rest drawn at every frame; so the order of the drawing is the model's.
+  function clipWeight(item) {
+    const kind = item.kind;
+    if (kind === "path") return item.lines.reduce((sum, line) => sum + line.length, 0);
+    if (kind === "polyline" || kind === "polygon") return isTrack(item.points) ? 0 : item.points.length;
+    if (kind === "text") return item.halo ? 24 : 8;
+    if (kind === "rect") return item.hatch ? 40 : 3;
+    return 3;
+  }
+
+  function clipRuns(region) {
+    const runs = [];
+    let run = null;
+    for (const item of region.items) {
+      const moving = Object.keys(item).filter((name) => name !== "during" && isTrack(item[name]));
+      if (!moving.length) {
+        if (!run) runs.push(run = { kind: "still", items: [], weight: 0 });
+        run.items.push(item);
+        run.weight += clipWeight(item);
+        continue;
+      }
+      run = null;
+      const fading = moving.length === 1 && moving[0] === "opacity";
+      runs.push({ kind: fading && clipWeight(item) >= CLIP_LAYER_WEIGHT ? "faded" : "live", items: [item] });
+    }
+    for (const each of runs) if (each.kind === "still" && each.weight < CLIP_LAYER_WEIGHT) each.kind = "live";
+    return runs;
+  }
+
+  // ---- the layout of the canvas: where each region stands and at what scale, in CSS pixels
+  function clipLayout(help) {
+    const data = help.data, [width, height] = data ? data.size : CLIP_SIZE;
+    const regions = data ? data.regions : [];
+    const whole = (scale) => ({
+      width: width * scale, height: height * scale, grounds: [[0, 0, width * scale, height * scale, scale]],
+      places: regions.map((region) => ({ name: region.name, x: data.places[region.name][0] * scale, y: data.places[region.name][1] * scale, scale })),
+    });
+    if (page.layout === "desktop") return whole(help.scale);
+    const stage = page.nodes.helpStage, room = Math.max(1, stage.clientWidth), tall = Math.max(1, stage.clientHeight);
+    const least = CLIP_TEXT_LEAST / clipSmallest(data);
+    const row = Math.min(1, room / width);
+    if (row >= least) return whole(Math.max(least, Math.min(row, tall / height)));   // side by side
+    const made = { width: room, height: 0, grounds: [], places: [] };
+    for (const region of regions) {                                 // one under the other, each to the width
+      const scale = Math.min(1, room / region.width), x = (room - region.width * scale) / 2, y = made.height;
+      made.places.push({ name: region.name, x, y, scale });
+      made.grounds.push([x, y, region.width * scale, region.height * scale, scale]);
+      made.height = y + region.height * scale + CLIP_STACK_GAP;
+    }
+    made.height = Math.max(made.height - CLIP_STACK_GAP, 0);
+    return made;
+  }
+
+  function clipSmallest(data) {                                     // the least size of the clip's roles, in layout pixels
+    return data ? Math.min(...Object.values(data.roles).map((role) => role.size)) : 12;
+  }
+
+  function sizeClipCanvas(help) {
+    const canvas = page.nodes.helpCanvas, layout = help.layout = clipLayout(help);
+    const ratio = help.ratio = window.devicePixelRatio || 1;
+    const backing = [Math.max(1, Math.round(layout.width * ratio)), Math.max(1, Math.round(layout.height * ratio))];
+    if (canvas.width !== backing[0]) canvas.width = backing[0];
+    if (canvas.height !== backing[1]) canvas.height = backing[1];
+    canvas.style.width = backing[0] / ratio + "px";
+    canvas.style.height = backing[1] / ratio + "px";
+    const key = [help.index, ratio, ...layout.places.map((place) => [place.x, place.y, place.scale].join(","))].join("|");
+    if (help.layoutKey !== key) {
+      help.layoutKey = key;
+      help.layers = null;
+      help.painted = null;
+    }
+  }
+
+  // A layer: `items` (constant but for a faded one's opacity, drawn at 1 and laid with it) drawn on a canvas of the
+  // device's pixels that reaches CLIP_LAYER_MARGIN beyond the region, at the region's place on the pixel grid.
+  function clipLayer(help, region, place, items, faded) {
+    const ratio = help.ratio, scale = place.scale * ratio, margin = CLIP_LAYER_MARGIN * scale;
+    const left = Math.floor(place.x * ratio - margin), top = Math.floor(place.y * ratio - margin);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(region.width * scale + 2 * margin) + 2;
+    canvas.height = Math.ceil(region.height * scale + 2 * margin) + 2;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(scale, 0, 0, scale, place.x * ratio - left, place.y * ratio - top);
+    for (const item of items) {
+      const shape = {};
+      for (const name in item) if (name !== "during") shape[name] = item[name];
+      if (faded) shape.opacity = 1;
+      clipPaint(ctx, shape, help.fonts);
+    }
+    return { canvas, left, top };
+  }
+
+  // The clip at help.t on its canvas: its grounds, then each region's runs in their order.
+  function paintHelp(help) {
+    const canvas = page.nodes.helpCanvas, ctx = canvas.getContext("2d"), data = help.data, ratio = help.ratio;
+    const started = performance.now();
+    if (!help.fonts) help.fonts = clipFonts(data);
+    if (!help.layers) help.layers = { runs: {}, cache: new Map() };
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.fillStyle = clipInk("BACKGROUND");
+    for (const [x, y, w, h, scale] of help.layout.grounds) {
+      ctx.beginPath();
+      clipRounded(ctx, x, y, w, h, CLIP_RADIUS * scale);
+      ctx.fill();
+    }
+    const t = help.t;
+    for (const place of help.layout.places) {
+      const region = data.regions.find((each) => each.name === place.name);
+      const runs = help.layers.runs[place.name] || (help.layers.runs[place.name] = clipRuns(region));
+      runs.forEach((run, at) => {
+        if (run.kind === "live") {
+          ctx.setTransform(ratio * place.scale, 0, 0, ratio * place.scale, ratio * place.x, ratio * place.y);
+          for (const item of run.items) {
+            const shape = clipResolve(item, t);
+            if (shape) clipPaint(ctx, shape, help.fonts);
+          }
+          return;
+        }
+        let alive, alpha = 1;
+        if (run.kind === "faded") {
+          const item = run.items[0];
+          if (!clipAlive(item, t)) return;
+          alpha = clipAt(item.opacity, t);
+          if (alpha <= CLIP_OPACITY_LEAST) return;
+          alive = run.items;
+        } else {
+          alive = run.items.filter((item) => clipAlive(item, t) && item.opacity > CLIP_OPACITY_LEAST);
+          if (!alive.length) return;
+        }
+        const key = place.name + "|" + at + "|" + (run.kind === "faded" ? "" : alive.map((item) => run.items.indexOf(item)).join(","));
+        let layer = help.layers.cache.get(key);
+        if (!layer) {
+          layer = clipLayer(help, region, place, alive, run.kind === "faded");
+          help.layers.cache.set(key, layer);
+        }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.drawImage(layer.canvas, layer.left, layer.top);
+        ctx.globalAlpha = 1;
+      });
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    clipStats.paints.push(performance.now() - started);
+    if (clipStats.paints.length > CLIP_STATS) clipStats.paints.shift();
+  }
+
+  // ---- playing: gui/clip_view.ClipCard.run_timer, tick, toggle_play, go_stage
+  function runHelp() {
+    const help = page.help;
+    if (!help) return;
+    const go = help.open && help.playing && !!help.data && !document.hidden;
+    if (go && !help.raf) {
+      help.last = performance.now();
+      help.raf = requestAnimationFrame(helpFrame);
+    } else if (!go && help.raf) {
+      cancelAnimationFrame(help.raf);
+      help.raf = 0;
+    }
+    showPlay();
+  }
+
+  function helpFrame(now) {
+    const help = page.help;
+    if (!help || !help.raf) return;
+    help.raf = 0;
+    const passed = Math.max(now - help.last, 0);
+    clipStats.intervals.push(passed);
+    if (clipStats.intervals.length > CLIP_STATS) clipStats.intervals.shift();
+    const dt = Math.min(passed / 1000, CLIP_STEP_MOST);
+    help.last = now;
+    const data = help.data;
+    if (help.t >= data.duration) {                                  // resting on the last frame, then again from the start
+      help.rest += dt;
+      if (help.rest >= data.rest) { help.t = 0; help.rest = 0; }
+    } else {
+      help.t = Math.min(data.duration, help.t + dt);
+    }
+    showHelpTime(false);
+    if (help.open && help.playing && !document.hidden) help.raf = requestAnimationFrame(helpFrame);
+  }
+
+  function togglePlay() {
+    const help = page.help;
+    if (!help) return;
+    if (help.data && !help.playing && help.t >= help.data.duration) { help.t = 0; help.rest = 0; }   // played out: again
+    help.playing = !help.playing;
+    runHelp();
+    showHelpTime(false);
+  }
+
+  // The stage `index`: from its start while playing, resting on its end while paused (drawn whole).
+  function goStage(index) {
+    const help = page.help, data = help && help.data;
+    if (!data) return;
+    index = Math.max(0, Math.min(index, data.stages.length - 1));
+    help.t = help.playing ? data.stages[index][0] : stageEnd(data, index);
+    help.rest = 0;
+    help.last = performance.now();
+    showHelpTime(false);
+  }
+
+  // Left or Right: the stage before or after; Right on the last stage goes to the clip's end, paused (ClipCard.step).
+  function stepClip(by) {
+    const help = page.help, data = help && help.data;
+    if (!data) return;
+    const index = stageAt(data, help.t);
+    if (by > 0 && index === data.stages.length - 1) {
+      help.t = data.duration;
+      help.rest = 0;
+      help.playing = false;
+      runHelp();
+      showHelpTime(false);
+      return;
+    }
+    goStage(index + by);
+  }
+
+  function showPlay() {
+    const help = page.help, nodes = page.nodes;
+    if (!help || !nodes.helpPlay) return;
+    const playing = help.playing;
+    if (nodes.helpPlay.dataset.playing !== String(playing)) {
+      nodes.helpPlay.dataset.playing = String(playing);
+      nodes.helpPlay.replaceChildren(icon(playing ? "pause" : "play"));
+      nodes.helpPlay.setAttribute("aria-label", text(playing ? "clip.pause" : "clip.play"));
+      setTip(nodes.helpPlay, text(playing ? "clip.pause_tip" : "clip.play_tip"));
+    }
+  }
+
+  // The stage bar: a segment per stage as long as its stage (a press goes to it), filled to the time on screen, the
+  // current one taller (aria-current) as well as filled: never colour alone.
+  function buildStageBar(data) {
+    const nodes = page.nodes, count = data.stages.length;
+    const ends = data.stages.slice(1).map((stage) => stage[0]).concat([data.duration]);
+    nodes.helpSegments = data.stages.map((stage, at) => {
+      const fill = el("span", { class: "clip-fill" });
+      const segment = el("button", { class: "clip-segment", type: "button", tabindex: "-1",
+                                     "aria-label": text("clip.stage", { number: at + 1, count }), onclick: () => goStage(at) },
+                         el("span", { class: "clip-track" }, fill));
+      segment.style.flexGrow = String(ends[at] - stage[0]);
+      return { segment, fill, start: stage[0], end: ends[at] };
+    });
+    nodes.helpBar.replaceChildren(...nodes.helpSegments.map((each) => each.segment));
+  }
+
+  // The caption as tall as the longest caption of the clip needs at its width, so that nothing under it moves.
+  function fitCaption() {
+    const help = page.help, nodes = page.nodes, caption = nodes.helpCaption;
+    if (!help || !help.data) return;
+    caption.style.width = page.layout === "desktop" ? nodes.helpCanvas.style.width : "";
+    caption.style.minHeight = "";
+    const kept = [nodes.helpNumber.textContent, nodes.helpWords.textContent];
+    let most = 0;
+    help.data.stages.forEach((stage, at) => {
+      nodes.helpNumber.textContent = String(at + 1);
+      nodes.helpWords.textContent = stage[1];
+      most = Math.max(most, caption.offsetHeight);
+    });
+    [nodes.helpNumber.textContent, nodes.helpWords.textContent] = kept;
+    caption.style.minHeight = most + "px";
+  }
+
+  // What the time on screen shows: the drawing (only when the time moved, or `again`), the bar, the caption, the clock.
+  function showHelpTime(again) {
+    const help = page.help, nodes = page.nodes, data = help && help.data;
+    if (!data) return;
+    if (again || help.painted !== help.t) {
+      paintHelp(help);
+      help.painted = help.t;
+    }
+    const stage = stageAt(data, help.t);
+    for (const [at, each] of nodes.helpSegments.entries()) {
+      const share = Math.max(0, Math.min(1, (help.t - each.start) / (each.end - each.start)));
+      each.fill.style.width = share * 100 + "%";
+      if (at === stage) each.segment.setAttribute("aria-current", "step");
+      else each.segment.removeAttribute("aria-current");
+      each.segment.classList.toggle("current", at === stage);
+    }
+    if (help.stage !== stage) {
+      help.stage = stage;
+      nodes.helpNumber.textContent = String(stage + 1);
+      nodes.helpWords.textContent = data.stages[stage][1];
+      nodes.helpBar.setAttribute("aria-description", text("clip.stage", { number: stage + 1, count: data.stages.length }));
+    }
+    const clock = clipSeconds(help.t) + " / " + clipSeconds(data.duration);
+    if (nodes.helpClock.textContent !== clock) nodes.helpClock.textContent = clock;
+  }
+
+  function clipSeconds(t) {                                         // clips.seconds: "0:07"
+    const whole = Math.floor(t + 1e-9);
+    return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
+  }
+
+  // Its place (gui/clip_view.ClipCard.place) and the canvas's size; a phone's sheet covers the bench (style.css).
+  function placeHelp() {
+    const help = page.help, nodes = page.nodes, card = nodes.help;
+    if (!help || !card || card.hidden) return;
+    if (page.layout !== "desktop") {
+      sizeClipCanvas(help);
+      if (help.data) showHelpTime(true);
+      return;
+    }
+    const button = nodes.helpButton, shown = !button.hidden && !!button.offsetParent;
+    const anchor = shown ? button.getBoundingClientRect() : { left: CLIP_EDGE, right: CLIP_EDGE, top: CLIP_EDGE, bottom: CLIP_EDGE };
+    let left = shown ? anchor.right + CLIP_BESIDE : CLIP_EDGE;
+    if (nodes.column) left = Math.max(left, nodes.column.getBoundingClientRect().right + CLIP_BESIDE);
+    const [width, height] = help.data ? help.data.size : CLIP_SIZE;
+    sizeClipCanvas(help);
+    const canvas = nodes.helpCanvas;
+    const chromeWidth = card.offsetWidth - canvas.offsetWidth, chromeHeight = card.offsetHeight - canvas.offsetHeight;
+    const roomWidth = window.innerWidth - CLIP_EDGE - left - chromeWidth, roomHeight = window.innerHeight - 2 * CLIP_EDGE - chromeHeight;
+    const least = CLIP_DESK_TEXT_LEAST / clipSmallest(help.data);   // no text of the clip under 10 px
+    const scale = Math.max(least, Math.min(1, roomWidth / width, roomHeight / height));
+    if (Math.abs(scale - help.scale) > 1e-3) {
+      help.scale = scale;
+      sizeClipCanvas(help);
+      fitCaption();
+    }
+    const w = card.offsetWidth, h = card.offsetHeight, right = window.innerWidth - CLIP_EDGE, bottom = window.innerHeight - CLIP_EDGE;
+    let x = left, y = anchor.top;
+    if (x + w > right) {                                            // no room at its right: under the button
+      x = Math.min(anchor.left, right - w);
+      y = anchor.bottom + CLIP_UNDER;
+    } else {                                                        // room: as far right as the stage lets it (the design space in sight)
+      const stage = nodes.stage && nodes.stage.isConnected ? nodes.stage.getBoundingClientRect().right : window.innerWidth;
+      x = Math.max(x, stage - CLIP_STAGE_AIR - w);
+    }
+    card.style.left = Math.round(Math.max(CLIP_EDGE, Math.min(x, right - w))) + "px";
+    card.style.top = Math.round(Math.max(CLIP_EDGE, Math.min(y, bottom - h))) + "px";
+    align(canvas, true);
+    if (help.data) showHelpTime(true);
+  }
+
+  document.addEventListener("visibilitychange", () => { if (page.help) runHelp(); });   // a hidden page draws nothing
+
+  // The walk's probe (an address with ?probe): the model's frames and the player's state and costs, read only.
+  if (new URLSearchParams(location.search).has("probe")) {
+    window.__clip = {
+      frames: (key, times) => clipFile(key).then((data) => times.map((t) => clipFrame(data, t))),
+      state: () => {
+        const help = page.help;
+        if (!help) return null;
+        const canvas = page.nodes.helpCanvas;
+        return { open: help.open, key: help.keys[help.index], keys: help.keys, index: help.index, t: help.t, playing: help.playing,
+                 ready: !!help.data, stage: help.stage, scale: help.scale, ratio: help.ratio, running: !!help.raf,
+                 places: help.layout ? help.layout.places : [], smallest: help.data ? clipSmallest(help.data) : null,
+                 duration: help.data ? help.data.duration : null,
+                 backing: [canvas.width, canvas.height],
+                 css: [canvas.getBoundingClientRect().width, canvas.getBoundingClientRect().height],
+                 layers: help.layers ? help.layers.cache.size : 0 };
+      },
+      options: () => {                                              // the options of the method's control, marked for the walk
+        const parts = page.nodes.controls && page.nodes.controls[page.nodes.helpRow];
+        const buttons = parts && parts.buttons ? parts.buttons : [];
+        buttons.forEach((button, at) => { button.dataset.probeOption = String(at); });
+        return buttons.map((button) => ({ name: button.textContent.trim(), checked: button.getAttribute("aria-checked") === "true",
+                                          locked: button.getAttribute("aria-disabled") === "true", shown: !!button.getClientRects().length }));
+      },
+      stats: () => ({ paints: clipStats.paints.slice(), intervals: clipStats.intervals.slice() }),
+      // what a frame costs at each time of `times` (by default each stage's middle and end): painted `repeat` times, each
+      // read back (the raster finished), in ms
+      cost: (times, repeat) => {
+        const help = page.help;
+        if (!help || !help.data) return null;
+        if (!times) {
+          const starts = help.data.stages.map((stage) => stage[0]);
+          times = [];
+          starts.forEach((start, at) => {
+            const end = at + 1 < starts.length ? starts[at + 1] : help.data.duration;
+            times.push((start + end) / 2, Math.max(start, end - CLIP_REST_END));
+          });
+        }
+        const kept = help.t, ctx = page.nodes.helpCanvas.getContext("2d");
+        const made = times.map((t) => {
+          const spent = [];
+          for (let r = 0; r < repeat; r += 1) {
+            help.t = t;
+            const started = performance.now();
+            paintHelp(help);
+            ctx.getImageData(0, 0, 1, 1);
+            spent.push(performance.now() - started);
+          }
+          return spent;
+        });
+        help.t = kept;
+        showHelpTime(true);
+        return made;
+      },
+      reset: () => { clipStats.paints.length = 0; clipStats.intervals.length = 0; },
+    };
   }
 
   // ---------------------------------------------------------------- the step's blocks (gui/blocks.py), the desktop's
@@ -2539,7 +3511,7 @@
 
   // A phone's panel tabs, each on one line: their full names while the row holds them, else their short names, else the
   // row scrolls sideways (its edges fading where more tabs lie beyond, the tabs snapping), the chosen tab brought into
-  // view; "i" and View code stay fixed at its right.
+  // view; "i" stays fixed at its right.
   function fitTabs() {
     const tabs = page.nodes.panels;
     if (!tabs || tabs.hidden || !tabs.isConnected || !tabs.clientWidth || page.layout === "desktop") return;
@@ -2651,7 +3623,6 @@
     hideTip();                                                      // its owner has moved: a tooltip never stays where it was
     if (page.screen === "bench") fitSegments();                    // the column's or the dock's width may have changed
     if (page.screen === "bench") fitBand();
-    if (page.screen === "bench") placeCode();                      // the code panel beside or over, at its width for this window
     if (page.screen === "bench") placeButton();                    // a short window's column: the button's room again
     if (page.screen === "bench" && page.layout !== "desktop") {     // a phone's bar, tabs, sheet and scrollers' edges again
       fitBar();
@@ -2663,6 +3634,10 @@
       sizePopover();
       fitPopoverCanvas();
       placePopover();
+    }
+    if (page.screen === "bench" && page.help && page.help.open) {   // the clips' window too, at its scale for the room
+      placeHelp();
+      fitCaption();
     }
     if (page.screen === "cover") {                                  // the cover composed again for the new size, once a frame
       cancelAnimationFrame(coverFrame);
@@ -2680,115 +3655,6 @@
     const held = matchMedia("(orientation: portrait)");
     if (held.addEventListener) held.addEventListener("change", turned);
     else if (held.addListener) held.addListener(turned);
-  }
-
-  // ---------------------------------------------------------------- View code (gui/widgets.CodePanel)
-  function closeCode() {
-    page.codeShown = null;
-    page.codeReadingKey = null;
-    document.body.classList.remove("code-open");
-  }
-
-  function drawCode(code) {
-    const panel = page.nodes.code;
-    if (!panel) return;
-    if (!code.open || !code.reading) {
-      panel.hidden = true;
-      page.codeShown = null;
-      document.body.classList.remove("code-open");
-      return;
-    }
-    if (!page.codeData) {
-      fetch("code.json?v=" + BUILD).then((response) => response.json()).then((data) => {
-        page.codeData = data;
-        if (page.view && page.view.bench) drawCode(page.view.bench.code);
-      }, (error) => showError(String(error)));
-      return;
-    }
-    const reading = page.codeData.readings[code.reading];
-    if (!reading) return;
-    if (page.codeReadingKey !== code.reading) {
-      page.codeReadingKey = code.reading;
-      page.codeFunction = 0;
-    }
-    const shown = code.reading + "|" + language + "|" + page.codeFunction;
-    if (page.codeShown !== shown) {
-      panel.replaceChildren(codeBody(reading));
-      page.codeShown = shown;
-    }
-    panel.hidden = false;
-    placeCode();
-    document.body.classList.add("code-open");
-  }
-
-  // The code panel beside the bench (as wide as codeWidth allows) or over it: again whenever the window is resized; the
-  // stage then has another room, which its ResizeObserver turns into a figure drawn for it.
-  function placeCode() {
-    const panel = page.nodes.code;
-    if (!panel || panel.hidden) return;
-    const beside = codeBeside();
-    panel.classList.toggle("beside", beside);
-    panel.style.width = beside ? codeWidth() + "px" : "";
-  }
-
-  function codeBody(reading) {
-    const index = Math.min(page.codeFunction, reading.functions.length - 1);
-    const fn = reading.functions[index];
-    const close = el("button", { class: "code-close", type: "button", "aria-label": text("panel.close"),
-                                 onclick: () => ask("code", { open: false }) }, icon("close"));
-    setTip(close, text("panel.close"));
-    const head = el("div", { class: "code-head" }, icon("book"), el("span", { class: "code-chip" }, text("panel.python")),
-                    el("h3", { class: "code-title" }, reading.title[language] || reading.title.en), close);
-    const body = el("div", { class: "code-body" });
-    if (reading.functions.length > 1) {
-      const select = el("select", { class: "code-functions", "aria-label": text("panel.functions"),
-                                    onchange: (event) => { page.codeFunction = Number(event.target.value); drawCode(page.view.bench.code); } });
-      setTip(select, text("panel.functions_tip"));
-      reading.functions.forEach((each, i) => select.append(el("option", { value: String(i), selected: i === index }, each.name)));
-      body.append(el("span", { class: "select-wrap" }, select));    // its arrow drawn (style.css)
-    }
-    const note = index === 0 ? (reading.note[language] || reading.note.en) : text("panel.related_function");
-    if (note) body.append(el("p", { class: "code-note" }, note));
-    const source = el("pre", { class: "code-source" });
-    const lines = fn.source.split("\n");
-    const tokens = {};
-    for (const [line, column, length, kind] of fn.tokens) (tokens[line] = tokens[line] || []).push([column, length, kind]);
-    const lineNodes = lines.map((line, number) => {
-      const node = el("div", { class: "code-line" });
-      let at = 0;
-      for (const [column, length, kind] of (tokens[number] || []).sort((a, b) => a[0] - b[0])) {
-        if (column < at) continue;
-        if (column > at) node.append(line.slice(at, column));
-        node.append(el("span", { class: "tok-" + kind }, line.slice(column, column + length)));
-        at = column + length;
-      }
-      node.append(line.slice(at) || "​");
-      return node;
-    });
-    source.append(...lineNodes);
-    body.append(source);
-    if (fn.parts.length) {
-      body.append(el("h4", { class: "parts-heading" }, text("panel.parts")));
-      for (const part of fn.parts) {
-        const row = el("div", { class: "code-part", tabindex: "0" }, el("strong", {}, part.name[language] || part.name.en), " ",
-                       el("span", {}, part.text[language] || part.text.en));
-        const mark = () => {
-          body.querySelectorAll(".code-part.current").forEach((n) => n.classList.remove("current"));
-          row.classList.add("current");
-          lineNodes.forEach((n, i) => n.classList.toggle("marked", part.lines.includes(i)));
-          const first = lineNodes[part.lines[0]];
-          if (first) first.scrollIntoView({ block: "nearest", inline: "nearest" });
-        };
-        row.addEventListener("pointerenter", mark);
-        row.addEventListener("focus", mark);
-        row.addEventListener("click", mark);
-        body.append(row);
-      }
-    }
-    body.append(el("p", { class: "code-location" }, fn.location));
-    const reference = reading.reference[language] || reading.reference.en;
-    if (reference) body.append(el("p", { class: "code-reference" }, reference));
-    return el("div", { class: "code-inner" }, head, body);
   }
 
   // ---------------------------------------------------------------- tooltips (tap to show on a touch screen)
@@ -2920,8 +3786,24 @@
   document.addEventListener("scroll", () => { hideTip(); endPress(); }, true);
 
   // ---------------------------------------------------------------- the keys of the window
+  document.addEventListener("keydown", (event) => {                 // Escape with the clips open is theirs, wherever the focus is:
+    if (event.key === "Escape" && page.help && page.help.open) {    // a field it was left in keeps what was typed (ClipCard)
+      event.preventDefault();
+      event.stopPropagation();
+      hideTip();
+      closeHelp(true);
+    }
+  }, true);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") hideTip();
+    if (event.key === "F1" && page.view && page.view.screen === "bench" && page.nodes.helpButton && !page.nodes.helpButton.hidden) {
+      event.preventDefault();                                       // "How it works", as the window's F1 (not the browser's help)
+      const field = document.activeElement;                         // a typed field keeps the focus: a number half typed is
+      const typed = !!(field && field.matches &&                    // not committed (ClipCard: F1 in a QLineEdit)
+                       field.matches("input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]), textarea"));
+      toggleHelp(null, typed);
+      return;
+    }
     if (event.key === "Escape" && page.popover) { event.preventDefault(); closePopover(true); return; }   // before the sheet
     if (event.key === "Escape" && page.nodes.sheet && !page.nodes.sheet.hidden) { openSheet(false); page.nodes.info.focus(); return; }
     if (event.key === "Escape" && page.nodes.bench && page.nodes.bench.classList.contains("expanded")) { expandDock(false); return; }
