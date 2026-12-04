@@ -72,11 +72,17 @@
     pictureTall: 0.45, textLeast: 280,
     screen: [1920, 1080], scaleMost: 1.4,  // a larger screen sees the cover of a full-HD one enlarged (zoom), up to scaleMost
   };
-  // a phone (style.css's heights): the bar, the switch's row, the strip, the foot, as they come; the stage's padding
-  const PHONE_BAR = 45, PHONE_ROW = 44, PHONE_STRIP = 44, PHONE_FOOT = 57, PHONE_GUTTER = 12, LANDSCAPE_PAD = [6, 12];
-  const DOCK_GOOD = 125;                 // portrait: the dock keeps this much while the figure's box still has BOX_GOOD,
-  const BOX_GOOD = 340;                  // then less, down to DOCK_FLOOR, and the box takes the rest (the smallest phones)
-  const DOCK_FLOOR = 110;
+  // a phone (style.css's heights): the bar, the switch's row, the strip, the foot's row (its line, when it says
+  // something, is the dock's room), as they come; the stage's padding
+  const PHONE_BAR = 45, PHONE_ROW = 44, PHONE_STRIP = 40, PHONE_FOOT = 53, PHONE_GUTTER = 12, LANDSCAPE_PAD = [6, 12];
+  // portrait: the dock at rest, its handle and its first group of controls whole (DOCK_REST; a tablet's, TABLET wide and
+  // high, two groups: DOCK_TALL), and the figure's box all the rest; on a very short screen the dock gives way down to
+  // DOCK_FLOOR while the box would keep under BOX_LEAST
+  const DOCK_REST = 106, DOCK_TALL = 172, TABLET = [600, 800], DOCK_FLOOR = 90, BOX_LEAST = 240;
+  const DOCK_MOST = 0.62; const CLICK_AFTER = 400;               // the dock expanded by its handle: what its controls need, at most this share of the bench
+  const SHEET_MOST = 0.70;               // the card's sheet: what its card needs, at most this share of the bench
+  const SWIPE = 24;                      // pixels a finger travels on the handle for a swipe (up opens, down closes)
+  const PEEK_LEAST = 16;                 // pixels: the least fade at an edge beyond which more lies (a scroller's peek)
   const ASIDE = 158;                     // landscape: the measures' column at the figure's side (150) and the gap to it
   const STRIP_GAP = 8, STRIP_MOST = 230;  // landscape: between the figure and its measures; the widest the measures' column gets
   const BELOW = PHONE_STRIP + STRIP_GAP;  // landscape: the measures' line under the figure and the gap over it
@@ -494,9 +500,9 @@
 
   // A phone: the room of the figure's box (fit), measured on the bench when it is on screen, from style.css's heights
   // before. In portrait, the stage's width, and what the bench's height leaves under the switch's row, the strip and the
-  // foot, less the dock (DOCK_GOOD while the box keeps BOX_GOOD, then less, never under DOCK_FLOOR); in landscape, the
-  // stage beside the column, the measures at the figure's side (aside) or under it (below), as the bridge finds larger.
-  // The bridge draws each panel as wide as it fits (fitting). The size asked last is kept while the room stays within
+  // foot's row, less the dock at rest (dockRest); in landscape, the stage beside the column, the measures at the figure's
+  // side (aside) or under it (below), as the bridge finds larger. The bridge draws each panel as large as the box (or,
+  // before it fitted the panels to the box, as wide as each fits). The size asked last is kept while the room stays within
   // FIT_TOLERANCE of it (the browser's bars), and only while the dock keeps its floor or the figure still fits the stage.
   function phoneSize(ratio, layout) {
     const nodes = page.nodes;
@@ -509,12 +515,13 @@
       if (built) {
         const style = getComputedStyle(nodes.stage);
         width = nodes.stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        room = nodes.bench.clientHeight - nodes.phoneRow.offsetHeight - nodes.strip.offsetHeight - nodes.foot.offsetHeight;
+        room = nodes.bench.clientHeight - nodes.phoneRow.offsetHeight - nodes.strip.offsetHeight   // the foot's line, said
+               - (nodes.foot.offsetHeight - nodes.footLine.offsetHeight);                          // or not, is the dock's
       } else {
         width = window.innerWidth - 2 * PHONE_GUTTER;
         room = window.innerHeight - bar - PHONE_ROW - PHONE_STRIP - PHONE_FOOT;
       }
-      const dock = Math.min(DOCK_GOOD, Math.max(DOCK_FLOOR, room - BOX_GOOD));
+      const dock = dockRest(room);
       fresh = { width: Math.max(Math.round(width), 120), height: null, fit: Math.max(Math.round(room - dock), 120), ratio, panel: page.panel };
       keep = held && Math.abs(held.fit - fresh.fit) <= FIT_TOLERANCE && room - Math.min(box || held.fit, held.fit) >= DOCK_FLOOR;
     } else {
@@ -535,6 +542,14 @@
       return Object.assign({}, held, { panel: page.panel });
     }
     return fresh;
+  }
+
+  // The dock at rest in portrait (the handle and the first group of controls whole; on a tablet two groups), given the
+  // room the box and the dock share: less on a very short screen, never under DOCK_FLOOR.
+  function dockRest(room) {
+    const tablet = window.innerWidth >= TABLET[0] && window.innerHeight >= TABLET[1];
+    const wanted = tablet ? DOCK_TALL : DOCK_REST;
+    return Math.round(Math.max(DOCK_FLOOR, Math.min(wanted, room - BOX_LEAST)));
   }
 
   // ---------------------------------------------------------------- an answer drawn
@@ -618,7 +633,11 @@
                       el("img", { src: "icons/app.svg", alt: "", width: 18, height: 18 }), el("span", { class: "home-word" }, view.bar.home));
       setTip(home, view.bar.home_tip);
       bar.append(home);
-      const name = el("span", { class: "bar-name bench-name", "aria-label": bench.name }, el("span", { class: "bench-title" }, bench.name));
+      // on a phone the bench's number gives way (the cover numbers the benches; style.css hides it), its name stays whole
+      const [, number, called] = phone ? /^(\S+)\s+(.*)$/.exec(bench.name) || [null, "", bench.name] : [null, "", bench.name];
+      const name = el("span", { class: "bar-name bench-name", "aria-label": bench.name },
+                      number ? el("span", { class: "bench-number", "aria-hidden": "true" }, number + " ") : null,
+                      el("span", { class: "bench-title" }, called));
       bar.append(name);
       if (WIRE.passed(bench)) bar.append(passMark(WIRE.passedText(bench)));   // step_bar.PassMark: beside the bench's name
       bar.append(el("div", { class: "bar-spring" }));
@@ -640,6 +659,19 @@
     bar.append(soundButton(view));
     bar.append(languageBox(view));
     if (inLanguage) refocus(bar.querySelector(".language"));
+    fitBar();
+  }
+
+  // A phone's bar inside a bench holds its one row: where it does not, it is tight (style.css: the bench's name a size
+  // smaller, the current pill without its mark, the step still named), then tighter; the bench's name is never cut.
+  function fitBar() {
+    const bar = document.getElementById("bar");
+    bar.classList.remove("tight", "tighter");
+    if (!bar.classList.contains("phone") || !bar.classList.contains("in-bench")) return;
+    for (const step of ["tight", "tighter"]) {
+      if (bar.scrollWidth <= bar.clientWidth + 1) return;
+      bar.classList.add(step);
+    }
   }
 
   // The check of a bench passed (gui/step_bar.PassMark, paint_badge): the check of a step done in its green disc, an
@@ -1017,9 +1049,11 @@
     const body = el("div", { class: "column-body" });
     // the view's band of a bench of more than two inputs stands over the figure on the desktop (ViewBand), its controls
     // and its chip out of the column; on a phone they stay in the dock, where they fit
+    // and come after the study's own, apart by a rule (the study's first control first under the handle)
     const banded = (item) => desktop && WIRE.band(item);
+    const viewed = (item) => !desktop && WIRE.band(item);
     for (const action of lab.featured) body.append(featuredButton(action));
-    for (const control of lab.controls) if (!banded(control)) body.append(controlGroup(control));
+    for (const control of lab.controls) if (!banded(control) && !viewed(control)) body.append(controlGroup(control));
     if (lab.transport.length) {
       const icons = el("div", { class: "transport-icons" });
       for (const action of lab.transport) {
@@ -1036,11 +1070,19 @@
     // small as "Show f" (gui/lab_views.LabView.foot_actions); a phone's dock keeps it among its chips
     nodes.footChips = [];
     for (const action of lab.chips) {
-      if (banded(action)) continue;
+      if (banded(action) || viewed(action)) continue;
       if (desktop && WIRE.foot(action)) nodes.footChips.push(chipButton(action, "foot-chip"));
       else chips.append(chipButton(action));
     }
     body.append(chips);
+    if (!desktop && (lab.controls.some(viewed) || lab.chips.some(viewed))) {   // the view's controls, after a rule
+      const view = el("div", { class: "dock-view", role: "group", "aria-label": text("web.band") }, el("div", { class: "dock-rule", "aria-hidden": "true" }));
+      for (const control of lab.controls) if (viewed(control)) view.append(controlGroup(control));
+      const viewChips = el("div", { class: "chips" });
+      for (const action of lab.chips) if (viewed(action)) viewChips.append(chipButton(action));
+      view.append(viewChips);
+      body.append(view);
+    }
     nodes.band = desktop ? viewBand(lab) : null;
     if (desktop) {                                                  // the step's blocks: after the chips, over the room left
       nodes.blocks = el("div", { class: "blocks", hidden: true });
@@ -1146,10 +1188,12 @@
   }
 
   // The pieces the two phone arrangements share (dense, style.css): the card's "i" and View code as icons; the dock (the
-  // column's controls, the only thing that scrolls, the card a sheet over it, the step's title in the sheet's head: the
-  // current pill names the step); the foot (the filled button, "Next bench" in its place once the bench is passed, and
-  // Restore as an icon on one row, and the status line over it, over the dock's lower edge, only while it says
-  // something; never a grey line); the measures' strip.
+  // column's controls in groups that snap, the only thing that scrolls at rest, its lower edge fading over the group that
+  // peeks under it); the card's sheet behind "i" (over the dock and the figure, its head fixed while its card scrolls); the
+  // foot (the status line on a line of its own while it says something, never a grey line; then one row: the filled
+  // button, "Next bench" in its place once the bench is passed, Restore as an icon); the measures' strip, whose measures
+  // snap and whose edges fade where more lies beyond. In portrait the dock has a handle at its top edge that expands it
+  // over the figure (expandDock).
   function phoneTools(lab) {
     const nodes = page.nodes;
     nodes.info = el("button", { class: "phone-icon info", type: "button", "aria-expanded": "false", "aria-controls": "card-sheet",
@@ -1166,46 +1210,154 @@
     return tools;
   }
 
-  function dockSlot(title, body) {
+  function dockSlot(title, body, handled) {
     const nodes = page.nodes;
     body.classList.add("dock");
+    body.id = "phone-dock";
     body.append(nodes.table);
-    body.addEventListener("scroll", () => fold(body, false), { passive: true });
+    body.addEventListener("scroll", () => peekSoon(body), { passive: true });
     nodes.dock = body;
     const close = el("button", { class: "phone-icon sheet-close", type: "button", "aria-label": text("web.card.close"),
                                  onclick: () => openSheet(false) }, icon("close"));
     setTip(close, text("web.card.close"));
+    nodes.sheetBody = el("div", { class: "sheet-body" }, nodes.card);
     nodes.sheet = el("div", { class: "sheet", id: "card-sheet", role: "dialog", tabindex: "-1", hidden: true },
-                     el("div", { class: "sheet-head" }, title, close), nodes.card);
+                     el("div", { class: "sheet-head" }, title, close), nodes.sheetBody);
     nodes.sheetClose = close;
-    return el("div", { class: "dock-slot" }, body, nodes.sheet);
+    nodes.handle = handled ? dockHandle() : null;
+    nodes.dockPanel = el("div", { class: "dock-panel" }, nodes.handle, body);
+    nodes.dockSlot = el("div", { class: "dock-slot" }, nodes.dockPanel, nodes.sheet);
+    return nodes.dockSlot;
+  }
+
+  // The dock's handle (portrait): a short grabber bar on a 44 px target at the dock's top edge, a button named from the
+  // catalogs, aria-expanded saying whether the dock stands expanded over the figure. A tap (or Enter, Space) toggles it,
+  // a swipe up opens it and a swipe down closes it.
+  function dockHandle() {
+    const handle = el("button", { class: "dock-handle", type: "button", "aria-expanded": "false", "aria-controls": "phone-dock",
+                                  "aria-label": text("web.dock.handle") }, el("span", { class: "dock-grabber", "aria-hidden": "true" }));
+    setTip(handle, text("web.dock.expand_tip"));
+    let from = null, swiped = -Infinity;
+    handle.addEventListener("pointerdown", (event) => {
+      if (event.button > 0) return;
+      from = { y: event.clientY, id: event.pointerId };
+      try { handle.setPointerCapture(event.pointerId); } catch (error) { /* a pointer gone already */ }
+    });
+    const lifted = (event) => {
+      if (!from || event.pointerId !== from.id) return;
+      const travel = event.clientY - from.y;
+      from = null;
+      if (Math.abs(travel) >= SWIPE) {                              // a swipe: up opens, down closes; its click does nothing
+        swiped = performance.now();
+        expandDock(travel < 0);
+      }
+    };
+    handle.addEventListener("pointerup", lifted);
+    handle.addEventListener("pointercancel", () => { from = null; });
+    handle.addEventListener("click", () => {
+      if (performance.now() - swiped < 500) return;
+      expandDock(!page.nodes.bench.classList.contains("expanded"));
+    });
+    return handle;
+  }
+
+  // The dock expanded over the figure (its handle, a swipe) or back at rest (the handle, a tap on the figure above it,
+  // Escape; a step, a bench or the cover build it anew, at rest): no new figure, the dock's panel only grows upward, as
+  // tall as its controls need, at most DOCK_MOST of the bench. The focus stays where it is: on a control of the dock,
+  // which is scrolled into the dock at rest, or on the handle.
+  function expandDock(open) {
+    const nodes = page.nodes;
+    if (!nodes.handle || !nodes.bench) return;
+    const was = nodes.bench.classList.contains("expanded");
+    if (open === was) return;
+    if (open) {
+      const rest = nodes.dockSlot.clientHeight;
+      const need = nodes.handle.offsetHeight + nodes.dock.scrollHeight;
+      nodes.dockPanel.style.height = Math.round(Math.max(rest, Math.min(need, DOCK_MOST * nodes.bench.clientHeight))) + "px";
+    } else {
+      nodes.dockPanel.style.height = "";
+    }
+    nodes.bench.classList.toggle("expanded", open);
+    nodes.handle.setAttribute("aria-expanded", String(open));
+    setTip(nodes.handle, text(open ? "web.dock.collapse_tip" : "web.dock.expand_tip"));
+    hideTip();
+    layer();
+    const settled = () => {                                         // at rest again: the group that holds the focus in view
+      const active = document.activeElement;
+      const group = !open && nodes.dock.contains(active) && active.closest(".dock > *, .dock-view > *");
+      if (group) nodes.dock.scrollTop = Math.max(0, group.offsetTop - (parseFloat(getComputedStyle(nodes.dock).scrollPaddingTop) || 0));
+      peek(nodes.dock, false);
+    };
+    clearTimeout(nodes.dockTimer);
+    nodes.dockTimer = setTimeout(settled, moving() ? 260 : 0);
+  }
+
+  function moving() {
+    return !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  // The layer that takes a tap outside the card's sheet or the expanded dock (over the figure, the strip and the switch's
+  // row; under the dock, the sheet and the foot): the tap closes them and does nothing else (the press captured, so its
+  // click lands on the layer), the layer gone once the press is lifted.
+  function benchScrim() {
+    const scrim = el("div", { class: "bench-scrim", "aria-hidden": "true", hidden: true });
+    scrim.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      scrim.classList.add("pressed");                               // kept until the press is lifted (layer)
+      try { scrim.setPointerCapture(event.pointerId); } catch (error) { /* a pointer gone already */ }
+      openSheet(false);
+      expandDock(false);
+    });
+    // kept a moment after the press is lifted: a touch's click comes after it, hit where the tap was (on "i" it would open
+    // the sheet again, on the figure place a point), and the layer swallows it
+    let timer = 0;
+    const lift = () => {
+      if (!scrim.classList.contains("pressed")) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => { scrim.classList.remove("pressed"); layer(); }, CLICK_AFTER);
+    };
+    scrim.addEventListener("pointerup", lift);
+    scrim.addEventListener("pointercancel", lift);
+    scrim.addEventListener("lostpointercapture", lift);
+    scrim.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); });
+    return scrim;
+  }
+
+  function layer() {                                                // the scrim shown while the sheet or the dock is open
+    const nodes = page.nodes;
+    if (!nodes.scrim) return;
+    const open = (nodes.sheet && !nodes.sheet.hidden) || (nodes.bench && nodes.bench.classList.contains("expanded"));
+    if (open) nodes.scrim.hidden = false;
+    else if (!nodes.scrim.classList.contains("pressed")) nodes.scrim.hidden = true;
   }
 
   function phoneFoot(lab) {
     const nodes = page.nodes;
     nodes.footLine = el("div", { class: "foot-line", dataset: { tap: "tip" } }, nodes.status);
     nodes.restore.setAttribute("aria-label", lab.restore.label);   // its icon alone (style.css): the filled button keeps the room
-    const row = el("div", { class: "foot-row" }, nodes.filled, nodes.next, nodes.restore);   // "Next bench" in the lab's own place
-    return el("div", { class: "column-foot" }, nodes.footLine, row);
+    nodes.footRow = el("div", { class: "foot-row" }, nodes.filled, nodes.next, nodes.restore);   // "Next bench" in the lab's own place
+    return el("div", { class: "column-foot" }, nodes.footLine, nodes.footRow);
   }
 
   function phoneStrip() {
     const nodes = page.nodes;
     nodes.strip = el("div", { class: "strip" }, nodes.metrics);
-    nodes.metrics.addEventListener("scroll", () => fold(nodes.metrics, !nodes.stage.classList.contains("beside")), { passive: true });
+    nodes.metrics.addEventListener("scroll", () => peekSoon(nodes.metrics), { passive: true });
     return nodes.strip;
   }
 
   // A phone in portrait: one screen. The switch's row (the panels, "i", View code), the figure's box, the strip on one
-  // line, the dock, the foot.
+  // line, the dock under its handle, the foot.
   function phoneBench(lab, title, body) {
     const nodes = page.nodes;
     nodes.phoneRow = el("div", { class: "phone-row" }, nodes.panels, phoneTools(lab));
+    nodes.panels.addEventListener("scroll", () => peekSoon(nodes.panels), { passive: true });
     nodes.stage = el("section", { class: "stage" }, nodes.figureBox);
     const strip = phoneStrip();
-    const slot = dockSlot(title, body);
+    const slot = dockSlot(title, body, true);
     nodes.foot = phoneFoot(lab);
-    return el("div", { class: "bench portrait dense" }, nodes.phoneRow, nodes.stage, strip, slot, nodes.foot, nodes.code);
+    nodes.scrim = benchScrim();
+    return el("div", { class: "bench portrait dense" }, nodes.phoneRow, nodes.stage, strip, nodes.scrim, slot, nodes.foot, nodes.code);
   }
 
   // A phone in landscape (and any short or narrow window): the desktop's places, nothing that scrolls but the dock. The
@@ -1215,25 +1367,47 @@
   function landscapeBench(lab, title, body) {
     const nodes = page.nodes;
     nodes.barTools = el("div", { class: "bar-tools" }, nodes.panels, phoneTools(lab));
-    const slot = dockSlot(title, body);
+    nodes.panels.addEventListener("scroll", () => peekSoon(nodes.panels), { passive: true });
+    const slot = dockSlot(title, body, false);
     nodes.foot = phoneFoot(lab);
     nodes.column = el("aside", { class: "column" }, slot, nodes.foot);
     nodes.stage = el("section", { class: "stage" }, nodes.figureBox);
     nodes.stage.append(phoneStrip());
-    return el("div", { class: "bench compact dense" }, nodes.column, nodes.stage, nodes.code);
+    nodes.scrim = benchScrim();
+    return el("div", { class: "bench compact dense" }, nodes.scrim, nodes.column, nodes.stage, nodes.code);
   }
 
-  // The card's sheet, opened over the dock (focus goes into it) or closed (focus back to its "i").
+  // The card's sheet, opened over the dock and the figure (focus goes into it) or closed (focus back to its "i"): as tall
+  // as its card needs, at most SHEET_MOST of the bench (in landscape the column's whole dock), its head (the step's title,
+  // the close button) fixed while the card scrolls under it.
   function openSheet(open) {
     const nodes = page.nodes;
     if (!nodes.sheet) return;
     const was = !nodes.sheet.hidden;
+    if (open && nodes.handle) expandDock(false);
     nodes.sheet.hidden = !open;
     nodes.info.setAttribute("aria-expanded", String(open));
-    if (open) nodes.sheetClose.focus({ preventScroll: true });
-    else if (was && nodes.sheet.contains(document.activeElement) || was && document.activeElement === document.body) {
+    if (open) {
+      sizeSheet();
+      nodes.sheetBody.scrollTop = 0;
+      nodes.sheetClose.focus({ preventScroll: true });
+    } else if (was && nodes.sheet.contains(document.activeElement) || was && document.activeElement === document.body) {
       nodes.info.focus({ preventScroll: true });
     }
+    layer();
+  }
+
+  function sizeSheet() {
+    const nodes = page.nodes, sheet = nodes.sheet;
+    if (!sheet || sheet.hidden || !nodes.bench) return;
+    sheet.style.height = "";
+    const style = getComputedStyle(sheet);
+    const chrome = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + sheet.firstElementChild.offsetHeight;
+    const need = chrome + nodes.sheetBody.scrollHeight;
+    const most = SHEET_MOST * nodes.bench.clientHeight;
+    const slot = nodes.dockSlot.clientHeight;                       // landscape: the column's dock whole
+    const height = page.layout === "compact" ? Math.max(slot, Math.min(need, most)) : Math.max(Math.min(need, most), Math.min(slot, need));
+    sheet.style.height = Math.round(height) + "px";
   }
 
   // A scroller with more beyond its edge says so: the class "more" fades that edge (style.css).
@@ -1242,6 +1416,56 @@
     const more = across ? node.scrollLeft + node.clientWidth < node.scrollWidth - 2
                         : node.scrollTop + node.clientHeight < node.scrollHeight - 2;
     node.classList.toggle("more", more);
+  }
+
+  // A phone's scroller of items that snap (the dock's groups, the measures, the panels' tabs) says where more lies
+  // beyond an edge: that edge fades over exactly what is not whole there (the item that peeks), at least PEEK_LEAST, and
+  // only where more lies beyond it; whole items are never faded. `across`: a row; else a column (the dock).
+  function peek(node, across) {
+    if (!node || !node.isConnected || !node.clientWidth) return;
+    const box = node.getBoundingClientRect();
+    const [start, end] = across ? [box.left, box.left + node.clientWidth] : [box.top, box.top + node.clientHeight];
+    const at = across ? node.scrollLeft : node.scrollTop;
+    const extent = across ? node.scrollWidth - node.clientWidth : node.scrollHeight - node.clientHeight;
+    const items = [...node.children].flatMap((child) => (child.classList.contains("dock-view") ? [...child.children] : [child]))
+      .filter((item) => item.getClientRects().length).map((item) => {
+        const r = item.getBoundingClientRect();
+        return across ? [r.left, r.right] : [r.top, r.bottom];
+      }).filter(([a, b]) => b - a > 2);
+    const whole = items.filter(([a, b]) => a >= start - 0.5 && b <= end + 0.5);
+    let before = 0, after = 0;
+    if (extent > 2 && at < extent - 2) {
+      const last = whole.length ? Math.max(...whole.map(([, b]) => b)) : start;
+      after = Math.max(PEEK_LEAST, end - last);
+    }
+    if (at > 2) {
+      const first = whole.length ? Math.min(...whole.map(([a]) => a)) : end;
+      before = Math.max(PEEK_LEAST, first - start);
+    }
+    const size = end - start;
+    before = Math.min(before, size / 2);
+    after = Math.min(after, size / 2);
+    node.style.setProperty("--peek-start", Math.round(before) + "px");
+    node.style.setProperty("--peek-end", Math.round(after) + "px");
+    node.classList.toggle("peeked", before > 0 || after > 0);
+  }
+
+  const peeking = new Map();
+  function peekSoon(node) {                                         // once a frame while a scroller moves
+    if (peeking.has(node)) return;
+    peeking.set(node, requestAnimationFrame(() => {
+      peeking.delete(node);
+      peek(node, node !== page.nodes.dock && !(node === page.nodes.metrics && page.nodes.stage && page.nodes.stage.classList.contains("beside")));
+    }));
+  }
+
+  // Every scroller of a phone's bench peeked again (an answer drawn, the screen settled, the foot's line come or gone).
+  function peekAll() {
+    const nodes = page.nodes;
+    if (!nodes.dock) return;
+    peek(nodes.dock, false);
+    peek(nodes.metrics, !(nodes.stage && nodes.stage.classList.contains("beside")));
+    peek(nodes.panels, true);
   }
 
   // Every command of the column the page updates: the featured ones, the transport's, the chips and those that stand in
@@ -1343,7 +1567,9 @@
         else line.append(parts.picks);
       }
     } else {
-      group.append(labelLine(control, parts));
+      // a held slider of the view (a phone's dock: the desktop's are the band's) says its name once, in its text ("x₃ =
+      // 0.506"): no label over it (its input keeps the name for assistive technology)
+      if (!WIRE.band(control)) group.append(labelLine(control, parts));
       sliderParts(control, parts);
       group.append(el("div", { class: "slider-line" }, parts.value, parts.input));
     }
@@ -1594,12 +1820,14 @@
       nodes.sheet.setAttribute("aria-label", lab.card.heading || lab.title);
       if (nodes.card.hidden) openSheet(false);
       setTip(nodes.footLine, [lab.status, WIRE.statusTip(lab)].filter(Boolean).join("\n"));
-      nodes.bench.classList.toggle("said", !!lab.status);
-      fold(nodes.metrics, !nodes.stage.classList.contains("beside"));
-      fold(nodes.dock, false);
+      nodes.bench.classList.toggle("said", !!lab.status);        // its own line in the foot: the dock gives the room
     }
     fitSegments();
     fitBand();
+    if (nodes.footLine) {
+      sizeSheet();
+      peekAll();
+    }
     if (nodes.body) fold(nodes.body, false);                       // the desktop's column: more under its edge, a fade
   }
 
@@ -2266,7 +2494,7 @@
         const style = getComputedStyle(nodes.stage);                // bounds: its width never follows its values (no jump)
         const room = nodes.stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - boxWidth - STRIP_GAP;
         nodes.strip.style.width = meta.beside ? Math.round(Math.min(Math.max(room, ASIDE - STRIP_GAP), STRIP_MOST)) + "px" : "";
-        fold(nodes.metrics, !meta.beside);
+        peek(nodes.metrics, !meta.beside);
       }
     }
     const canvas = nodes.canvas;
@@ -2285,19 +2513,45 @@
     nodes.panels.hidden = !switching;
     if (!nodes.panels.hidden) {
       if (!panels.includes(page.panel)) page.panel = panels[0];
-      const names = { plane: text("web.panel.plane"),               // a bench of several responses: its objective space
-                      space: page.view.bench.many ? text("lab.pareto.doe.space_title") : text("web.panel.space"),
-                      third: text("web.panel.third." + page.view.bench.step_key) };
+      // each tab its name and a short one (fitTabs shows the short ones where the full ones do not hold the row): a bench
+      // of several responses has its objective space in the place of the 3D view, a simulation drawn its own panel
+      const third = text("web.panel.third." + page.view.bench.step_key);
+      const names = { plane: [text("web.panel.plane"), text("web.panel.short.plane")],
+                      space: page.view.bench.many ? [text("lab.pareto.doe.space_title"), text("web.panel.short.objectives")]
+                                                  : [text("web.panel.space"), text("web.panel.short.space")],
+                      sketch: [text("web.panel.sketch"), text("web.panel.sketch")],
+                      formulas: [text("web.panel.formulas"), text("web.panel.formulas")], third: [third, third] };
       const focused = nodes.panels.contains(document.activeElement);   // a tab chosen by the arrows keeps the focus
-      nodes.panels.replaceChildren(...panels.map((panel) => el("button", {
-        class: "segment" + (panel === page.panel ? " checked" : ""), type: "button", role: "tab", "aria-selected": String(panel === page.panel),
-        onclick: () => { if (panel !== page.panel) { page.panel = panel; ask("render", {}, { transient: true, group: "render" }); } } },
-        names[panel])));
+      nodes.panels.replaceChildren(...panels.map((panel) => {
+        const [full, short] = names[panel] || [panel, panel];
+        return el("button", {
+          class: "segment" + (panel === page.panel ? " checked" : ""), type: "button", role: "tab", "aria-selected": String(panel === page.panel),
+          onclick: () => { if (panel !== page.panel) { page.panel = panel; ask("render", {}, { transient: true, group: "render" }); } } },
+          el("span", { class: "tab-full" }, full), el("span", { class: "tab-short" }, short));
+      }));
       rove(nodes.panels);
       if (focused) refocus(nodes.panels);
+      fitTabs();
     }
     canvas.dataset.panel = switching ? page.panel : "";
     if (nodes.figureBox.classList.contains("scrolls")) fold(nodes.figureBox, false);   // more below: its edge fades
+  }
+
+  // A phone's panel tabs, each on one line: their full names while the row holds them, else their short names, else the
+  // row scrolls sideways (its edges fading where more tabs lie beyond, the tabs snapping), the chosen tab brought into
+  // view; "i" and View code stay fixed at its right.
+  function fitTabs() {
+    const tabs = page.nodes.panels;
+    if (!tabs || tabs.hidden || !tabs.isConnected || !tabs.clientWidth || page.layout === "desktop") return;
+    tabs.classList.remove("short");
+    if (tabs.scrollWidth > tabs.clientWidth + 1) tabs.classList.add("short");
+    const chosen = tabs.querySelector('[aria-selected="true"]');
+    if (chosen && tabs.scrollWidth > tabs.clientWidth + 1) {
+      const box = tabs.getBoundingClientRect(), at = chosen.getBoundingClientRect();
+      if (at.left < box.left) tabs.scrollLeft += at.left - box.left - PEEK_LEAST;
+      else if (at.right > box.left + tabs.clientWidth) tabs.scrollLeft += at.right - box.left - tabs.clientWidth + PEEK_LEAST;
+    }
+    peek(tabs, true);
   }
 
   // On a screen of 1.25 or 1.5 device pixels per CSS pixel, a box's edge may fall between two device pixels (the bar is
@@ -2372,8 +2626,10 @@
           return;
         }
         if (page.layout !== "desktop" && page.screen === "bench") {    // a phone: once the screen settles (its bars move)
-          fold(page.nodes.metrics, !page.nodes.stage.classList.contains("beside"));
-          fold(page.nodes.dock, false);
+          fitBar();
+          fitTabs();
+          sizeSheet();
+          peekAll();
           clearTimeout(settleTimer);
           settleTimer = setTimeout(() => {
             const settled = page.screen === "bench" && page.layout !== "desktop" && page.meta;
@@ -2397,6 +2653,12 @@
     if (page.screen === "bench") fitBand();
     if (page.screen === "bench") placeCode();                      // the code panel beside or over, at its width for this window
     if (page.screen === "bench") placeButton();                    // a short window's column: the button's room again
+    if (page.screen === "bench" && page.layout !== "desktop") {     // a phone's bar, tabs, sheet and scrollers' edges again
+      fitBar();
+      fitTabs();
+      sizeSheet();
+      peekAll();
+    }
     if (page.screen === "bench" && page.popover) {                  // the small window kept inside the screen
       sizePopover();
       fitPopoverCanvas();
@@ -2662,6 +2924,7 @@
     if (event.key === "Escape") hideTip();
     if (event.key === "Escape" && page.popover) { event.preventDefault(); closePopover(true); return; }   // before the sheet
     if (event.key === "Escape" && page.nodes.sheet && !page.nodes.sheet.hidden) { openSheet(false); page.nodes.info.focus(); return; }
+    if (event.key === "Escape" && page.nodes.bench && page.nodes.bench.classList.contains("expanded")) { expandDock(false); return; }
     const typing = event.target.closest && event.target.closest("input, select, textarea");
     if (!page.view || typing) return;
     if (event.altKey && event.key === "Home") { event.preventDefault(); ask("home"); return; }

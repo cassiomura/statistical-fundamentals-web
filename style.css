@@ -10,22 +10,22 @@
  * (--radius-*: 6 a field, 8 a command, 12 a card or a dialog; pills round), named once below. Hover styling stands in
  * (hover: hover), motion in (prefers-reduced-motion) only. A bench on a phone is `.bench.dense` (the dock, the foot,
  * the sheet, the measures, shared), `.portrait` or `.compact` (landscape) for where they stand; its bar is
- * `.bar.in-bench.phone`; touch targets are 44 px, 8 px apart: the phone's part, at the end, is kept as it is.
+ * `.bar.in-bench.phone`; touch targets are 44 px: the phone's part, at the end, has its own sizes (app.js PHONE_*).
  */
-@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=53bc92ead5b5") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=53bc92ead5b5") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=53bc92ead5b5") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=6877c4dd3eb8") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=6877c4dd3eb8") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=6877c4dd3eb8") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the glyphs Selawik lacks (Greek, subscripts, the minus sign, arrows): DejaVu's, as the figure draws them, the
    subscripts lowered under the baseline (build.lower_subscripts); every address stamped ?v=BUILD by web/build.py, the
    preload of index.html the same address */
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=53bc92ead5b5") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=53bc92ead5b5") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=6877c4dd3eb8") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=6877c4dd3eb8") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the problem card's serif: matplotlib's own STIXGeneral (regular, italic, bold, bold italic), cut by web/build.py to the
    glyphs the problems of the benches write (build.serif_characters), its licence beside it (fonts/LICENSE_STIX.txt) */
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=53bc92ead5b5") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=53bc92ead5b5") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=53bc92ead5b5") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=53bc92ead5b5") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=6877c4dd3eb8") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=6877c4dd3eb8") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=6877c4dd3eb8") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=6877c4dd3eb8") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
 
 :root {
   --window: var(--theme-deep);
@@ -112,7 +112,7 @@ body.busy { cursor: progress; }
 /* ------------------------------------------------------------------ the loading screen: the five stages, the overall share */
 .loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--surface); padding: 16px; }
 .loading-card { width: min(420px, 100%); }
-.loading-mark { display: block; width: 56px; height: 56px; margin: 0 auto;
+.loading-mark { display: block; width: 56px; height: 56px; margin: 0 auto; background: url("icons/app.svg") center / contain no-repeat;
                 filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--shade) 60%, transparent)); }
 .loading-title { font-size: var(--fs-display); font-weight: 700; text-align: center; margin: 16px 0 22px; text-wrap: balance; }
 .loading-steps { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; }
@@ -446,11 +446,11 @@ body.busy { cursor: progress; }
                     border: 1px solid var(--track); color: var(--text); padding: 0; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 5%, transparent); }
 .transport-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .transport-button:disabled { background: transparent; border-color: var(--track); color: var(--disabled); cursor: default; box-shadow: none; }
-/* the line under the transport (a free sampling's count: "No point yet", "12 points placed") wraps in the
-   desktop's column, never cut; the phone's dock keeps it on one line beside the buttons (.bench.dense) */
+/* the line under the transport (a free sampling's count: "No point yet", "12 points placed") wraps, never cut: in the
+   desktop's column and in the phone's dock, beside the buttons where it fits (.bench.dense) */
 .stage-name { color: var(--muted); font-size: var(--fs-small); min-height: 1.3em; white-space: normal; text-wrap: pretty;
               font-variant-numeric: tabular-nums; }
-.bench.dense .stage-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-wrap: nowrap; }
+.bench.dense .stage-name { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .chips { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
 .chips:empty { display: none; }
 .chip { min-height: 40px; padding: 6px 18px; border-radius: var(--radius-command); background: var(--track); border: 1px solid var(--track); color: var(--prose);
@@ -764,7 +764,7 @@ body.busy .busy-note { opacity: 0.95; }
   .icon { forced-color-adjust: none; background: CanvasText; }     /* a mask over a background, which forced colours would blank */
 }
 
-/* ================================================================== THE PHONE: kept as it is (a backlog of its own) */
+/* ================================================================== THE PHONE: its own sizes, 44 px targets (app.js PHONE_*) */
 /* ------------------------------------------------------------------ the bar on a phone (and a short or narrow window) */
 @media (max-width: 1180px) {
   .pill-name { display: none; }
@@ -775,65 +775,97 @@ body.busy .busy-note { opacity: 0.95; }
   .pill { padding-right: 9px; }
   .connector { width: 12px; }
 }
-/* inside a bench, one row of 44 px targets: Home, the bench's name and its check once passed, the pills (the current one named,
-   the others their mark), in landscape the panel switch, "i" and View code (app.js: barTools), sound; no language box */
-.bar.in-bench.phone { gap: 2px; min-height: 0; padding: env(safe-area-inset-top) max(4px, env(safe-area-inset-right)) 0
-                      max(4px, env(safe-area-inset-left)); }
+/* inside a bench, one row of 45 px (app.js PHONE_BAR): Home, the bench's name WHOLE and its check once passed (the bench's
+   number gives way: the cover numbers the benches), the pills (the current one named, the others their mark, 32 px wide),
+   in landscape the panel switch, "i" and View code (app.js: barTools), sound; no language box. Where the row still does
+   not hold them, the bar is tight (app.js fitBar): the name a size smaller, the current pill without its mark; then
+   tighter: the name smaller still, the pills and the check closer */
+.bar.in-bench.phone { gap: 2px; min-height: 0; flex-wrap: nowrap;
+                      padding: env(safe-area-inset-top) max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left)); }
 .bar.in-bench.phone .language { display: none; }
 .bar.in-bench.phone .bar-spring { flex: 1 1 0; min-width: 0; }
 .bar.in-bench.phone .home { flex: none; min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
 .bar.in-bench.phone .home-word { display: none; }
 .bar.in-bench.phone .bar-icon { flex: none; width: 44px; height: 44px; }
-.bar.in-bench.phone .bench-name { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center;
-                                  padding: 0 2px; line-height: 1.2; overflow: hidden; }
-.bar.in-bench.phone .bench-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar.in-bench.phone .bench-name { flex: none; min-width: 0; display: flex; align-items: center; padding: 0 2px; font-size: 14.5px;
+                                  line-height: 1.2; white-space: nowrap; }
+.bar.in-bench.phone .bench-number { display: none; }
 .bar.in-bench.phone > .pass-mark { width: 16px; height: 16px; margin: 0 2px; }
-.bar.in-bench.phone .pills { flex: none; gap: 8px; }
+.bar.in-bench.phone .pills { flex: none; gap: 4px; }
 .bar.in-bench.phone .connector { display: none; }
 .bar.in-bench.phone .pill { min-height: 44px; }
-.bar.in-bench.phone .pill:not(.current) { width: 44px; padding: 0; justify-content: center; border-color: transparent; }
+.bar.in-bench.phone .pill:not(.current) { width: 32px; padding: 0; justify-content: center; border-color: transparent; }
 .bar.in-bench.phone .pill.current { padding: 4px 9px 4px 6px; gap: 5px; }
 .bar.in-bench.phone .pill-name, .bar.in-bench.phone .pill-short { display: none; }
 .bar.in-bench.phone .pill.current .pill-short { display: inline; white-space: nowrap; font-size: 13px; }
+.bar.in-bench.phone.tight .bench-name { font-size: 13px; }
+.bar.in-bench.phone.tight .pill.current { padding-left: 10px; }
+.bar.in-bench.phone.tight .pill.current .pill-mark { display: none; }   /* the step stays named */
+.bar.in-bench.phone.tighter .bench-name { font-size: 12px; padding: 0; }
+.bar.in-bench.phone.tighter .pill.current { padding: 4px 6px; }
+.bar.in-bench.phone.tighter > .pass-mark { margin: 0; }
 .bar-tools { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; margin: 0 2px; }
-.bar-tools .panel-switch { flex: 0 1 auto; min-width: 0; margin: 0; padding: 0; display: flex; }
-.bar-tools .panel-switch .segment { flex: 0 1 auto; min-width: 44px; min-height: 44px; padding: 2px 9px; font-size: 12px;
-                                    white-space: normal; line-height: 1.15; text-align: center; }
+.bar-tools .panel-switch { flex: 0 1 auto; min-width: 0; margin: 0; padding: 0; display: flex; overflow-x: auto; scrollbar-width: none;
+                           scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+.bar-tools .panel-switch::-webkit-scrollbar { display: none; }
+.bar-tools .panel-switch .segment { flex: none; min-width: 44px; min-height: 40px; padding: 2px 9px; font-size: 12px; white-space: nowrap;
+                                    line-height: 1.15; text-align: center; scroll-snap-align: start; }
 @media (max-width: 720px) and (orientation: landscape) {
   .bar.in-bench.phone .pill.current .pill-mark { display: none; }    /* the room goes to the panel switch: the step is named */
   .bar.in-bench.phone .pill.current { padding-left: 10px; }
   .bar-tools .panel-switch .segment { padding: 2px 6px; }
 }
-@media (max-width: 379px) and (orientation: portrait) {
-  .bar.in-bench.phone .pill.current { padding-left: 10px; }
-  .bar.in-bench.phone .pill.current .pill-mark { display: none; }    /* the bench's name keeps the room: the step is named */
-}
+/* the tabs of the panels (portrait's switch row, landscape's bar): each on one line; their short names where the full ones
+   do not hold the row (app.js fitTabs: .short); then the row scrolls sideways, its edges fading where more lies beyond */
+.panel-switch .tab-short { display: none; }
+.panel-switch.short .tab-full { display: none; }
+.panel-switch.short .tab-short { display: inline; }
+.bench.portrait .panel-switch.short .segment, .bar-tools .panel-switch.short .segment { padding-left: 7px; padding-right: 7px; }
+.panel-switch.peeked { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--peek-start), #000 calc(100% - var(--peek-end)), transparent);
+                       mask-image: linear-gradient(to right, transparent, #000 var(--peek-start), #000 calc(100% - var(--peek-end)), transparent); }
 
 /* ------------------------------------------------------------------ the cover too narrow for the title beside the journey
-   (app.js arrangementOf: under 1000 px, a phone in landscape): the title above the journey, as gui/cover.py under WIDE */
+   (app.js arrangementOf: under 1000 px, a phone in landscape): the title's column narrow beside the journey, tightened,
+   so that both switches stand whole on the first screen and the first card begins on it */
 @media (max-width: 999px) and (orientation: landscape) {
-  .cover { display: block; }
-  .cover-inner { flex-direction: column; justify-content: flex-start; gap: 22px; margin: 0 auto; max-width: 860px; }
-  .lede { flex: none; min-width: 0; padding-top: 0; }
-  .journey { flex: none; }
+  .cover { display: block; padding-top: 8px; padding-bottom: 20px; }
+  .cover-inner { flex-direction: row; align-items: flex-start; justify-content: flex-start; gap: 24px; margin: 0 auto; max-width: 960px; }
+  .lede { flex: 0 0 clamp(250px, 36%, 330px); min-width: 0; padding-top: 0; }
+  .edition { margin-bottom: 6px; }
+  .cover-title { font-size: 25px; margin-bottom: 6px; }
+  .lead { font-size: 14px; line-height: 1.4; }
+  .mode-switch { margin-top: 10px; }
+  .track-switch { margin-top: 6px; }
+  .mode-switch .segment, .track-switch .segment { min-height: 44px; padding: 4px 14px; }
+  .journey { flex: 1 1 auto; min-width: 0; gap: 12px; }
+  .journey::before { top: 24px; bottom: 24px; }
+  .bench-card { gap: 14px; padding: 8px 12px 8px 0; }
+  .bench-card .picture { width: 88px; height: 88px; }
   .restart[style*="hidden"] { display: none; }
 }
 
-/* ------------------------------------------------------------------ the cover on a phone in portrait */
+/* ------------------------------------------------------------------ the cover on a phone (and a tablet) in portrait: the
+   title's column tightened and the two switches on one row where both fit, so that the first card's picture and name
+   stand on the first screen; the bar's product name hidden (the large title says it) */
 @media (max-width: 899px) and (orientation: portrait) {
   .bar { padding-top: max(4px, env(safe-area-inset-top)); }
-  .cover { display: block; padding: 22px 16px 32px; }
-  .cover-inner { flex-direction: column; justify-content: flex-start; gap: 22px; margin: 0; }
-  .bar-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .bar:not(.in-bench) .bar-name { display: none; }
+  .cover { display: block; padding: 14px 16px 32px; }
+  .cover-inner { flex-direction: column; justify-content: flex-start; gap: 16px; margin: 0; }
   .language { max-width: 108px; }
   .language .segment { min-width: 44px; min-height: 44px; padding: 2px 8px; }     /* 44 px targets; the bar one row at 360 px */
   .restart[style*="hidden"] { display: none; }
-  .lede { flex: none; min-width: 0; }
-  .cover-title { font-size: 31px; }
+  .lede { flex: none; min-width: 0; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+  .edition { flex: none; margin-bottom: 8px; }
+  .cover-title { flex: 1 0 100%; font-size: 29px; margin-bottom: 8px; }
+  .lead { flex: 1 0 100%; font-size: 15px; line-height: 1.45; }
+  .mode-switch, .track-switch { flex: none; margin-top: 12px; }
+  .mode-switch .segment, .track-switch .segment { min-height: 44px; padding: 4px 12px; }
+  .restart { flex: 1 0 100%; }
   .journey::before { left: 21px; }
   .bench-card { display: grid; grid-template-columns: 44px 96px minmax(0, 1fr); align-items: start; gap: 6px 12px;
                 grid-template-areas: "node picture name" "node picture facts" "node picture challenge" "node track track";
-                padding: 14px 14px 14px 0; }
+                padding: 12px 14px 12px 0; }
   .bench-card > .node { width: 44px; grid-area: node; align-self: center; }
   .bench-card::after { left: 44px; }
   .bench-card .picture { width: 96px; height: 96px; margin: 0; grid-area: picture; }
@@ -851,17 +883,31 @@ body.busy .busy-note { opacity: 0.95; }
   .stop-name { font-size: 11.5px; white-space: nowrap; }
   .arrow { display: none; }
 }
+/* a tablet in portrait: the cover's column no wider than it reads well */
+@media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
+  .cover { padding: 28px 32px 40px; }
+  .cover-inner { max-width: 640px; margin: 0 auto; }
+  .cover-title { font-size: 38px; }
+  .lead { font-size: 17px; }
+}
 
 /* ------------------------------------------------------------------ a bench on a phone: dense (app.js: the pieces shared) */
 /* the dock: the column's controls in rows of 44 px, a label beside its control where both fit on the row (flex-wrap
-   puts the control under it otherwise), the only scroller; the card a sheet over it */
-.dock-slot { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; background: var(--surface); }
+   puts the control under it otherwise), its groups snapping to its top edge; its lower edge fades over the group that
+   peeks under it, only while more lies there, and its upper edge likewise once scrolled (app.js peek); on a bench of
+   more than two inputs the view's controls after the study's, apart by a rule (.dock-view) */
+.dock-slot { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.dock-panel { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; display: flex; flex-direction: column; background: var(--surface); }
 .bench.dense .dock { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; gap: 6px;
+                     scroll-snap-type: y mandatory; scroll-padding-top: 8px; scrollbar-width: none;
                      padding: 8px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); }
-.bench.dense .dock.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
-                          mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
-.bench.dense.said .dock { padding-bottom: 56px; scroll-padding-bottom: 56px; }   /* the foot's line lies over the dock's lower edge: a control
-                                                                         brought into view (the focus, scrollIntoView) stands clear of it */
+.bench.dense .dock::-webkit-scrollbar { display: none; }
+.bench.dense .dock > *, .bench.dense .dock-view > * { scroll-snap-align: start; }
+.bench.dense .dock.peeked { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--peek-start), #000 calc(100% - var(--peek-end)), transparent);
+                            mask-image: linear-gradient(to bottom, transparent, #000 var(--peek-start), #000 calc(100% - var(--peek-end)), transparent); }
+.dock-view { display: flex; flex-direction: column; gap: 6px; }
+.dock-rule { height: 1px; margin: 4px 0 2px; background: var(--border); }
+.bench.dense .dock-view > .dock-rule { scroll-snap-align: none; }
 .bench.dense .control { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 0; }
 .bench.dense .control-label { flex: 0 1 auto; min-width: 0; max-width: 100%; font-size: 12px; white-space: nowrap; overflow: hidden;
                               text-overflow: ellipsis; }
@@ -880,7 +926,8 @@ body.busy .busy-note { opacity: 0.95; }
 .bench.dense .check { min-height: 44px; }
 .bench.dense .check input { width: 22px; height: 22px; }
 .bench.dense .featured { min-height: 48px; padding: 4px 14px; }
-.bench.dense .transport { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+.bench.dense .featured-detail { white-space: normal; text-overflow: clip; }  /* a narrow column wraps the winner whole */
+.bench.dense .transport { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .bench.dense .transport .stage-name { flex: 1 1 120px; min-width: 0; }
 .bench.dense .transport-button { width: 44px; height: 44px; }
 .bench.dense .chips { flex-direction: row; flex-wrap: wrap; gap: 8px; }
@@ -893,12 +940,18 @@ body.busy .busy-note { opacity: 0.95; }
                              color: var(--prose); background: var(--track); border-color: var(--track); }
 .bench.dense .card-command.disabled { color: var(--disabled); background: transparent; }
 .bench.dense .card-command[aria-expanded="true"] { color: var(--text); background: var(--chosen); border-color: var(--chosen-ring); }
-.sheet { position: absolute; inset: 0; z-index: 6; overflow-y: auto; overscroll-behavior: contain; background: var(--surface);
-         padding: 4px max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left));
-         box-shadow: 0 -6px 18px color-mix(in srgb, var(--shade) 35%, transparent); }
+/* the card's sheet (behind "i"): over the dock and the figure from the dock's lower edge, as tall as the card needs up to
+   app.js SHEET_MOST of the bench (sizeSheet); its head (the step's title, close) fixed while the card scrolls under it */
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; background: var(--surface);
+         border-radius: 12px 12px 0 0; padding: 0 max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
+         box-shadow: 0 -10px 26px -6px color-mix(in srgb, var(--shade) 75%, transparent), 0 -1px 0 var(--border); }
 .sheet:focus { outline: none; }
-.sheet-head { display: flex; align-items: center; gap: 8px; }
+.sheet-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 48px; border-bottom: 1px solid var(--track); }
 .sheet-head .lab-title { flex: 1; min-width: 0; margin: 0; font-size: 15.5px; }
+.sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 10px; }
+/* the layer under an open sheet or an expanded dock (app.js benchScrim): a tap on the figure, the strip or the switch's row
+   closes them; it dims what it covers */
+.bench-scrim { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--shade) 38%, transparent); }
 /* "i" and View code, 44 px, 8 px apart */
 .phone-tools { flex: none; display: flex; gap: 8px; }
 .phone-icon { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: none; border-radius: 10px;
@@ -907,41 +960,44 @@ body.busy .busy-note { opacity: 0.95; }
   .phone-icon:hover { color: var(--text); background: var(--hover); }
 }
 .phone-icon[aria-expanded="true"] { color: var(--accent); background: var(--theme-selected); }
+/* the rings inside their 44 px row: the bar over it and the stage under it would cover a ring drawn outside */
+.phone-icon:focus-visible, .bench.portrait .panel-switch .segment:focus-visible, .bar-tools .panel-switch .segment:focus-visible {
+  outline-offset: -2px; }
 .info-glyph { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid currentColor; display: grid; place-items: center;
               font-family: var(--number-face); font-style: italic; font-weight: 700; font-size: 14px; line-height: 1; }
-/* the foot: one row (the filled button, Restore as its icon); the status or the missing line over it only while it says
-   something, in up to two lines over the dock's lower edge (a tap shows the whole): the figure's box never moves */
-.bench.dense .column-foot { position: relative; flex: none; gap: 0; background: var(--surface); border-top: 1px solid var(--border);
+/* the foot: the status or the missing line on a line of its own while it says something (up to two lines, a tap shows the
+   whole; the dock gives it the room, the figure's box never moves), then one row: the filled button, Restore as its icon */
+.bench.dense .column-foot { position: relative; z-index: 7; flex: none; gap: 0; background: var(--surface); border-top: 1px solid var(--border);
                             padding: 4px max(12px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom))
                                      max(12px, env(safe-area-inset-left)); }
 .foot-line { display: none; }
 .bench.dense.said .foot-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
-                               position: absolute; z-index: 5; left: 0; right: 0; bottom: 100%; min-height: 44px;
-                               padding: 7px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
-                               font-size: 12px; line-height: 15px; background: var(--surface); border-top: 1px solid var(--border);
-                               border-bottom: 7px solid var(--surface); }   /* a border, not padding: a third line stays clipped */
+                               margin: 0 4px; padding-top: 2px; border-bottom: 6px solid transparent; font-size: 12px; line-height: 15px; }
+                               /* a border, not padding, under it: a third line stays clipped; no margin: app.js measures it */
 .foot-line > p { display: inline; margin: 0; }
 .foot-row { display: flex; align-items: center; gap: 8px; }
-.foot-row > .filled { flex: 1; min-width: 0; min-height: 48px; padding: 4px 14px; font-size: 15px; line-height: 1.15; overflow: hidden; }
-.foot-row > .restore { flex: none; min-height: 48px; min-width: 48px; justify-content: center; }
+.foot-row > .filled { flex: 1; min-width: 0; min-height: 44px; padding: 4px 14px; font-size: 15px; line-height: 1.15; overflow: hidden; }
+.foot-row > .restore { flex: none; min-height: 44px; min-width: 44px; justify-content: center; }
 .foot-row > .restore > span:not(.icon) { display: none; }
 .foot-row > .restore .icon.small { width: 18px; height: 18px; }
-/* the measures: one line that scrolls sideways, each its title over its value; a tap shows its definition */
+/* the measures: one line, each its title over its value, snapping to its left edge; an edge fades where more lies beyond
+   it (app.js peek); a tap shows its definition */
 .bench.dense .strip { flex: none; height: 44px; padding: 0; align-items: stretch; background: var(--card); }
 .bench.dense .metrics { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain;
-                        scrollbar-width: none; align-items: center; }
+                        scrollbar-width: none; align-items: center; scroll-snap-type: x mandatory; }
 .bench.dense .metrics::-webkit-scrollbar { display: none; }
-.bench.dense .metrics.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-                             mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
-.bench.dense .metric { flex: none; min-height: 44px; padding: 2px 10px; display: flex; flex-direction: column; justify-content: center; }
+.bench.dense .metrics.peeked { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--peek-start), #000 calc(100% - var(--peek-end)), transparent);
+                               mask-image: linear-gradient(to right, transparent, #000 var(--peek-start), #000 calc(100% - var(--peek-end)), transparent); }
+.bench.dense .metric { flex: none; min-height: 44px; padding: 2px 10px; display: flex; flex-direction: column; justify-content: center;
+                       scroll-snap-align: start; }
 .bench.dense .metric-title { font-size: 11.5px; white-space: nowrap; }
 .bench.dense .metric-line { flex-wrap: nowrap; gap: 6px; }
 .bench.dense .metric-value { font-size: 15.5px; }
 .bench.dense .metric.strong .metric-value { font-size: 18px; line-height: 1.1; }
 .bench.dense .metric-detail { font-size: 12px; white-space: nowrap; }
 .bench.dense .figure-box { display: flex; align-items: center; justify-content: center; overflow: hidden; }
-/* the 3D view or the third panel taller than the box (bridge SCROLLED): drawn as wide as the box, scrolled in it, a
-   vertical drag scrolls (the 3D view turns by a drag across), the lower edge fading while more lies under it */
+/* the 3D view or the third panel taller than the box (an older bridge's SCROLLED; the bridge now draws every panel as
+   large as the box): drawn as wide as the box, scrolled in it, the lower edge fading while more lies under it */
 .bench.dense .figure-box.scrolls { align-items: flex-start; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .bench.dense .figure-box.scrolls .figure { touch-action: pan-y; }
 .bench.dense .figure-box.scrolls.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
@@ -953,28 +1009,59 @@ body.busy .busy-note { opacity: 0.95; }
   -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
 /* a phone in portrait: one screen that never scrolls as a page (app.js, phoneBench): the switch's row, the figure's box,
-   the strip on one line, the dock, the foot; the heights here are app.js's PHONE_* */
+   the strip on one line, the dock under its handle, the foot; the heights here are app.js's PHONE_* and DOCK_* */
 .bench.portrait { flex-direction: column; overflow: hidden; overscroll-behavior: none; }
 .bench.portrait .phone-row { flex: none; height: 44px; display: flex; align-items: center; gap: 8px; background: var(--card);
                              padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); }
-.bench.portrait .panel-switch { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; align-self: center; display: flex; }
-.bench.portrait .panel-switch .segment { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 2px 6px; white-space: normal;
-                                         line-height: 1.15; text-align: center; }
+.bench.portrait .panel-switch { flex: 0 1 auto; min-width: 0; margin: 0; padding: 0; align-self: center; display: flex; overflow-x: auto;
+                                scrollbar-width: none; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+.bench.portrait .panel-switch::-webkit-scrollbar { display: none; }
+.bench.portrait .panel-switch .segment { flex: none; min-width: 44px; min-height: 40px; padding: 2px 10px; white-space: nowrap;
+                                         line-height: 1.15; text-align: center; scroll-snap-align: start; }
 .bench.portrait .phone-tools { margin-left: auto; }
 .bench.portrait .stage { flex: none; overflow: hidden; gap: 0;
                          padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); }
 .bench.portrait .figure-box { width: 100%; }
+.bench.portrait .strip { height: 40px; }
+.bench.portrait .metric { min-height: 40px; }
 .bench.portrait .metrics { padding: 0 max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left)); }
-.bench.portrait .dock-slot { border-top: 1px solid var(--border); }
+.bench.portrait .dock-slot { z-index: 6; }
+.bench.portrait .dock-panel { border-top: 1px solid var(--border); }
+.bench.portrait .dock { padding-top: 4px; }
+/* the dock's handle: a short grabber bar on a 44 px target (24 px of the dock's height, its hit area 10 px over each
+   edge); expanded, the dock rises over the figure as a sheet (app.js expandDock) */
+.dock-handle { flex: none; position: relative; width: 100%; height: 24px; padding: 0; border: none; background: transparent; display: grid;
+               place-items: center; color: var(--muted); touch-action: none; cursor: grab; }
+.dock-handle::before { content: ""; position: absolute; left: 0; right: 0; top: -10px; bottom: -10px; }
+.dock-grabber { width: 40px; height: 4px; border-radius: 2px; background: currentColor; opacity: 0.7; }
+.dock-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+@media (hover: hover) {
+  .dock-handle:hover { color: var(--text); }
+}
+.bench.portrait.expanded .dock-panel { border-top-color: transparent; border-radius: 12px 12px 0 0;
+                                       box-shadow: 0 -10px 26px -6px color-mix(in srgb, var(--shade) 75%, transparent), 0 -1px 0 var(--border); }
+.bench.portrait.expanded .dock-handle { color: var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .bench.portrait .dock-panel { transition: height 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .bench-scrim:not([hidden]) { animation: sf-fade 160ms ease-out; }
+}
+/* a tablet in portrait: the figure large across the whole width; the dock's controls and the foot no wider than a
+   phone's column reads well, centred */
+@media (min-width: 600px) and (orientation: portrait) {
+  .bench.portrait .dock { padding-left: max(16px, calc((100% - 560px) / 2)); padding-right: max(16px, calc((100% - 560px) / 2)); }
+  .bench.portrait .column-foot { padding-left: max(12px, calc((100% - 584px) / 2)); padding-right: max(12px, calc((100% - 584px) / 2)); }
+  .bench.portrait .sheet { left: max(0px, calc((100% - 640px) / 2)); right: max(0px, calc((100% - 640px) / 2)); }
+}
 
 /* a phone in landscape, and any short or narrow window (app.js, landscapeBench): the column at the left (the dock and
    its foot), the stage beside it that never scrolls: the figure fitted to its height, the measures at its side (beside)
    or in a line under it; the stage's padding is app.js's LANDSCAPE_PAD, the column's width its landscapeColumn() */
 .bench.compact { --column: clamp(244px, 36vw, 300px); overflow: hidden; }
-.bench.compact .column { width: var(--column); overflow: hidden; }
+.bench.compact .column { position: relative; z-index: 6; width: var(--column); overflow: hidden; }
+.bench.compact .dock-slot { background: var(--surface); }
 .bench.compact .dock { padding: 8px 12px 12px max(12px, env(safe-area-inset-left)); }
 .bench.compact .column-foot { padding: 4px 12px max(4px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
-.bench.compact.said .foot-line { padding: 7px 12px 0 max(12px, env(safe-area-inset-left)); }
+.bench.compact .sheet { border-radius: 0; padding: 0 12px 12px max(12px, env(safe-area-inset-left)); }
 .bench.compact .stage { overflow: hidden; gap: 8px; align-items: center; justify-content: center;
                         padding: 6px max(12px, env(safe-area-inset-right)) 6px 12px; }
 .bench.compact .stage.beside { flex-direction: row; }
@@ -982,8 +1069,10 @@ body.busy .busy-note { opacity: 0.95; }
 .bench.compact .strip { align-self: stretch; border-top: 1px solid var(--track); }
 .bench.compact .stage.beside .strip { align-self: center; flex: none; min-width: 150px; height: auto; max-height: 100%;
                                       border-top: none; border-left: 1px solid var(--track); }
-.bench.compact .stage.beside .metrics { flex-direction: column; align-items: stretch; overflow-x: hidden; overflow-y: auto; row-gap: 4px; }
-.bench.compact .stage.beside .metrics.more { -webkit-mask-image: none; mask-image: none; }
+.bench.compact .stage.beside .metrics { flex-direction: column; align-items: stretch; overflow-x: hidden; overflow-y: auto; row-gap: 4px;
+                                        scroll-snap-type: y mandatory; }
+.bench.compact .stage.beside .metrics.peeked { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--peek-start), #000 calc(100% - var(--peek-end)), transparent);
+                                               mask-image: linear-gradient(to bottom, transparent, #000 var(--peek-start), #000 calc(100% - var(--peek-end)), transparent); }
 .bench.compact .stage.beside .metric { min-height: 44px; }
 .bench.compact .stage.beside .metric-title, .bench.compact .stage.beside .metric-detail { white-space: normal; }
 .bench.compact .stage.beside .metric-line { flex-wrap: wrap; }
