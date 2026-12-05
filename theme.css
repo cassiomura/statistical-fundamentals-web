@@ -69,10 +69,13 @@
   --palette-track: #222B35;
   --palette-white: #ECECEC;
   --palette-yellow: #FFFF00;
-  --palette-ramp-0: #1B3442;
-  --palette-ramp-1: #24607A;
-  --palette-ramp-2: #3A93AE;
-  --palette-ramp-3: #58C4DD;
-  --palette-ramp-4: #9EDDC4;
-  --palette-ramp-5: #F4E58C;
+  --palette-ramp-0: #476EE6;
+  --palette-ramp-1: #37A8FA;
+  --palette-ramp-2: #18DDC2;
+  --palette-ramp-3: #4AF880;
+  --palette-ramp-4: #9FFD3F;
+  --palette-ramp-5: #DBE236;
+  --palette-ramp-6: #FCB336;
+  --palette-ramp-7: #F8721C;
+  --palette-ramp-8: #D83706;
 }
