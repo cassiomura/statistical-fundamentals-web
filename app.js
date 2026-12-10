@@ -2,8 +2,9 @@
  * Statistical Fundamentals, the web version: the page. It shows what the laboratory in Python computes (worker.js runs
  * web/bridge.py in Pyodide) and sends it what the reader does; it computes nothing of the study itself.
  *
- *   the cover     the three benches of a track on one thread, the Student | Teacher switch and under it the track's,
- *                 Mathematics | FEA (op "track", remembered by the bridge's persist), the bar (share: the site's QR code,
+ *   the cover     the benches of a track on one thread, the Student | Teacher switch and under it the track's (every
+ *                 track of benches.TRACKS, on lines of two on the desktop page, a beta track's tag "beta" after its
+ *                 name; op "track", remembered by the bridge's persist), the bar (share: the site's QR code,
  *                 also in a bench's bar on the desktop; sound, language);
  *                 in a desktop's window placed by gui/cover.py's numbers (arrangeCover, its page's air tightened where
  *                 the cards would not hold the first screen: PAGE_TIGHT), larger past full HD; a passed card's check
@@ -92,8 +93,10 @@
                                          // while the dock keeps DOCK_FLOOR (portrait) or the figure still fits (landscape)
   const SETTLE_MS = 220;                 // a phone's screen resized: the figure is asked for once it settles
   const LONG_PRESS = 500;                // milliseconds a touch rests before the tooltip of what it presses shows
+  const SWITCH_LINE = 2;                 // gui/cover.SWITCH_LINE: the most options of a cover switch on one line of the desktop page
   const COVER_TIGHT = 12;                // gui/cover.PAGE_TIGHT: the page's air above and below where the cards would not hold
   const SMALL_DOT = 1.5 * 3.0 / 4.4;     // gui/cover's SMALL_DOT of DOT: a design of many in a small picture (Mark.small)
+  const HATCH_INK = 0.5;                 // gui/cover.HATCH_INK: of its colour a limit's cross-hatch shows
   const BAND_BELOW = 2;                  // gui/lab_views.BAND_BELOW: from the view's band to the figure
   const BAND_MARKS = { across: "axis_across", up: "axis_up" };     // gui/lab_views.BAND_MARKS: the mark before an axis's options
   const BAND_CHIP = "recenter";          // gui/lab_views.BAND_CHIP: the chip that puts the slice back
@@ -708,14 +711,20 @@
     }
     rove(switcher);
     setTip(switcher, cover.mode_line);                               // what the mode means: its tooltip, no grey line (D5)
-    // the track under the mode (gui/cover.TrackSwitch): Mathematics | FEA, each option its icon and its tooltip (what the
-    // track holds); a third or fourth track is one more option of the same control
-    const tracks = el("div", { class: "segmented track-switch", role: "radiogroup", "aria-label": cover.track_label });
-    for (const track of cover.tracks || []) {
+    // the track under the mode (gui/cover.TrackSwitch): every track of benches.TRACKS in its order, each option its icon
+    // and its tooltip (what the track holds); a track of benches.BETA its quiet tag "beta" after its name (a word, never
+    // colour alone; unread, its accessible name says it: "FEA, beta"); more tracks than SWITCH_LINE stand on lines of
+    // two on the desktop page (.lines: gui/cover.SWITCH_LINE), a phone's on as many lines as they need
+    const all = cover.tracks || [];
+    const tracks = el("div", { class: "segmented track-switch" + (all.length > SWITCH_LINE ? " lines" : ""), role: "radiogroup",
+                               "aria-label": cover.track_label });
+    for (const track of all) {
       const option = el("button", { class: "segment" + (track.key === cover.track ? " checked" : ""), type: "button", role: "radio",
                                     "aria-checked": String(track.key === cover.track), "data-track": track.key,
+                                    "aria-label": track.beta ? track.label : null,
                                     onclick: () => { if (track.key !== page.view.cover.track) ask("track", { track: track.key }); } },
-                        track.icon ? icon(track.icon, "mark") : null, segmentName(track.name));
+                        track.icon ? icon(track.icon, "mark") : null, segmentName(track.name),
+                        track.beta ? el("span", { class: "track-tag", "aria-hidden": "true" }, track.beta) : null);
       setTip(option, track.tip);
       tracks.append(option);
     }
@@ -759,7 +768,7 @@
   }
 
   // The cover composed for the screen it is on, as the desktop's (gui/cover.CoverView.arrange): in a desktop's window the
-  // title's column beside the journey, the two within COVER.column, centred; the three cards share the height of the first
+  // title's column beside the journey, the two within COVER.column, centred; the track's cards share the height of the first
   // screen, from their usual row up to the one that holds the largest square picture (COVER.rowMost), and a taller card has
   // a larger picture and larger texts; the cards in the middle of the screen, the title a little above theirs. On a phone
   // (or a short or narrow window) the cover keeps style.css's own arrangement.
@@ -820,21 +829,30 @@
   }
 
   // The cover's two switches as wide as the wider, one block with their edges aligned (gui/cover.match_widths), in a
-  // desktop's window (`on`); each as wide as its options otherwise (a phone puts them on one row where both fit).
+  // desktop's window (`on`): every option as wide as the widest of both, a switch of more options than SWITCH_LINE on
+  // lines of two (.lines: the window's OptionLines, a lone last option the whole line), so that the block is two options
+  // wide; each as wide as its options otherwise (a phone puts them on one row where both fit, its tracks on as many lines
+  // as they need).
   function matchSwitches(lede, on) {
     const switches = lede ? [...lede.querySelectorAll(".mode-switch, .track-switch")] : [];
     for (const each of switches) {
       each.style.minWidth = "";
+      each.style.width = "";
       each.classList.remove("even");
     }
     if (!on || switches.length < 2) return;
-    const widest = Math.max(...switches.map((each) => each.getBoundingClientRect().width));
     const options = (each) => [...each.querySelectorAll(".segment")].map((one) => one.getBoundingClientRect().width);
-    const option = Math.max(...switches.flatMap(options));          // the widest option of both
+    const option = Math.max(...switches.flatMap(options));          // the widest option of both, measured on one line
     const inset = (each) => each.getBoundingClientRect().width - options(each).reduce((sum, one) => sum + one, 0);   // its insets
-    for (const each of switches) {
+    const line = (each) => {                                        // the options of its widest line
       const count = each.querySelectorAll(".segment").length;
-      each.style.minWidth = Math.ceil(Math.max(widest, count * option + inset(each))) + "px";
+      return each.classList.contains("lines") ? Math.min(count, SWITCH_LINE) : count;
+    };
+    const natural = (each) => (each.classList.contains("lines") ? 0 : each.getBoundingClientRect().width);
+    const widest = Math.max(...switches.map((each) => Math.max(natural(each), line(each) * option + inset(each))));
+    for (const each of switches) {
+      each.style.minWidth = Math.ceil(widest) + "px";
+      if (each.classList.contains("lines")) each.style.width = Math.ceil(widest) + "px";   // its lines of two (style.css)
       each.classList.add("even");                                   // its options equal shares of it (flex: 1 1 0)
     }
   }
@@ -907,6 +925,15 @@
         }
         continue;
       }
+      if (mark.kind === "text") {                     // a limit's symbol (cover.TEXT, "g₁"), upright on a halo of the well's
+        const [x, y] = mark.points[0];                // tone (gui/cover.paint_picture: a patch of the ground)
+        const name = document.createElementNS(ns, "text");
+        name.setAttribute("x", sx(x).toFixed(2)); name.setAttribute("y", sy(y).toFixed(2));
+        name.setAttribute("class", "mark-name"); name.setAttribute("fill", mark.color);
+        name.textContent = mark.text;
+        svg.append(name);
+        continue;
+      }
       const path = document.createElementNS(ns, mark.kind === "area" ? "polygon" : "polyline");
       path.setAttribute("class", "role-" + mark.role);              // the frame (role "axis") is the card's rounded well instead
       path.setAttribute("points", mark.points.map(([x, y]) => sx(x).toFixed(2) + "," + sy(y).toFixed(2)).join(" "));
@@ -916,7 +943,11 @@
       path.setAttribute("stroke-linejoin", "round");
       path.setAttribute("vector-effect", "non-scaling-stroke");
       path.style.strokeWidth = mark.width * 0.8 + "px";
-      if (mark.dashed) path.setAttribute("stroke-dasharray", "3 2");
+      if (mark.dash) {                                // a limit's own dash (cover.Mark.dash), in strokes, as Qt's pattern
+        path.setAttribute("stroke-dasharray", mark.dash.map((v) => (v * mark.width * 0.8).toFixed(2)).join(" "));
+        path.setAttribute("stroke-linecap", "butt");
+      } else if (mark.dashed) path.setAttribute("stroke-dasharray", "3 2");
+      if (mark.role === "hatch") path.setAttribute("stroke-opacity", HATCH_INK);  // the failing side's light cross-hatch
       svg.append(path);
     }
     return svg;
@@ -1560,8 +1591,11 @@
       });
       group.append(parts.segments);
     } else if (control.kind === "typed") {
-      group.append(el("div", { class: "control-label" }, control.label));
-      parts.input = el("input", { class: "number", type: "text", inputmode: "numeric", pattern: "[0-9]*", autocomplete: "off",
+      const label = el("div", { class: "control-label" }, control.label);
+      if (!control.inline) group.append(label);                     // inline (Control.inline): on its field's line
+      const places = control.decimals || 0;                         // a field of decimals (Control.decimals): "7.52"
+      parts.input = el("input", { class: "number" + (places ? " decimal" : ""), type: "text", inputmode: places ? "decimal" : "numeric",
+                                  pattern: places ? "[0-9]*[.]?[0-9]*" : "[0-9]*", autocomplete: "off",
                                   "aria-label": control.label, placeholder: control.placeholder });
       setTip(parts.input, control.field_tip);
       const commit = () => commitTyped(control.key, parts.input);
@@ -1570,18 +1604,25 @@
         else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
           event.preventDefault();
           const now = page.nodes.controls[control.key].last;
-          const base = parseInt(parts.input.value, 10);
-          const start = Number.isFinite(base) ? base : (now.value ?? now.least);
-          parts.input.value = String(Math.min(Math.max(start + (event.key === "ArrowUp" ? 1 : -1), now.least), now.most));
+          const base = typedNumber(parts.input.value, places);
+          const start = base !== null ? base : (now.value ?? now.least);
+          const unit = places ? 10 ** -places : 1;                  // one unit of its last place (NumberField.keyPressEvent)
+          const stepped = roundTo(start + (event.key === "ArrowUp" ? unit : -unit), places);
+          parts.input.value = fieldText(Math.min(Math.max(stepped, now.least), now.most), places);
           commit();
-        } else if (event.key === "Escape") { parts.input.value = valueText(page.nodes.controls[control.key].last.value); parts.input.blur(); }
+        } else if (event.key === "Escape") {
+          parts.input.value = fieldText(page.nodes.controls[control.key].last.value, places);
+          parts.input.blur();
+        }
       });
       parts.input.addEventListener("blur", commit);
       parts.input.addEventListener("input", () => {                 // a number in range counts once the typing pauses
         clearTimeout(parts.typing);
         parts.typing = setTimeout(() => flushOne(control.key), TYPING_MS);
       });
-      const line = el("div", { class: "typed-line" }, el("span", { class: "symbol" }, control.symbol), parts.input);
+      const line = el("div", { class: "typed-line" + (control.inline ? " inline" : "") },
+                      ...(control.inline ? [label, el("div", { class: "foot-spring" })] : []),
+                      el("span", { class: "symbol" }, control.symbol), parts.input);
       for (const action of control.beside || []) line.append(chipButton(action, "beside"));   // Action.beside: at the field's right
       group.append(line);
       if (control.shortcuts) {
@@ -1741,18 +1782,33 @@
     input.style.setProperty("--fill", top > 0 ? (100 * Number(input.value) / top).toFixed(2) + "%" : "0%");
   }
 
-  function valueText(value) {
-    return value === null || value === undefined ? "" : String(value);
+  // A typed field of `places` decimals (gui/widgets.NumberField, typed_number, shown_number): the value held may have more
+  // places than it shows; a number typed counts only where it differs from it at those places. Whole fields as before.
+  function roundTo(value, places) {
+    return places ? Math.round(value * 10 ** places) / 10 ** places : value;
+  }
+
+  function fieldText(value, places) {
+    return value === null || value === undefined ? "" : places ? Number(value).toFixed(places) : String(value);
+  }
+
+  function typedNumber(typed, places) {                             // the number typed, or null (a decimal point only)
+    typed = typed.trim();
+    if (!places) return /^\d+$/.test(typed) ? parseInt(typed, 10) : null;
+    return /^(\d+\.?\d*|\.\d+)$/.test(typed) ? roundTo(parseFloat(typed), places) : null;
+  }
+
+  function sameNumber(number, value, places) {
+    return places ? value !== null && value !== undefined && fieldText(number, places) === fieldText(value, places) : number === value;
   }
 
   function pendingNumber(key) {
     const parts = page.nodes.controls[key];
     const now = parts && parts.last;
     if (!now || !parts.input) return null;
-    const typed = parts.input.value.trim();
-    if (!/^\d+$/.test(typed)) return null;
-    const number = parseInt(typed, 10);
-    return number >= now.least && number <= now.most && number !== now.value ? number : null;
+    const number = typedNumber(parts.input.value, now.decimals || 0);
+    if (number === null) return null;
+    return number >= now.least && number <= now.most && !sameNumber(number, now.value, now.decimals || 0) ? number : null;
   }
 
   function flushOne(key) {
@@ -1779,19 +1835,20 @@
     const now = parts && parts.last;
     if (!now) return;
     const typed = input.value.trim();
+    const places = now.decimals || 0;
     if (typed === "") {
       if (now.empty) { if (now.value !== null) ask("control", { key, value: null }); }
-      else input.value = valueText(now.value);
+      else input.value = fieldText(now.value, places);
       return;
     }
-    const number = parseInt(typed, 10);
-    if (!Number.isFinite(number) || !/^\d+$/.test(typed)) {
-      input.value = valueText(now.value);                           // any other text gives the last value back
+    const number = typedNumber(typed, places);
+    if (number === null) {
+      input.value = fieldText(now.value, places);                   // any other text gives the last value back
       return;
     }
     const clamped = Math.min(Math.max(number, now.least), now.most);
-    input.value = String(clamped);
-    if (clamped !== now.value) ask("control", { key, value: clamped });
+    input.value = fieldText(clamped, places);
+    if (!sameNumber(clamped, now.value, places)) ask("control", { key, value: clamped });
   }
 
   function updateBench(view) {
@@ -1942,7 +1999,7 @@
       });
       rove(parts.segments);                                         // one Tab stop: the chosen option
     } else if (control.kind === "typed") {
-      if (document.activeElement !== parts.input) parts.input.value = valueText(control.value);
+      if (document.activeElement !== parts.input) parts.input.value = fieldText(control.value, control.decimals || 0);
       (parts.pickButtons || []).forEach((button, index) => {        // a quick pick says whether it is the N chosen
         button.classList.toggle("checked", control.shortcuts[index].checked);
         button.setAttribute("aria-pressed", String(!!control.shortcuts[index].checked));
@@ -2362,6 +2419,7 @@
   const HELP_PLACES = ["method", "block", "popover"];     // explorers/lab.HELP_PLACES: where a button "How it works" stands
   const HELP_TIPS = { method: "clip.button_tip", block: "clip.block_tip", popover: "clip.popover_tip" };   // gui/clip_view.TIPS
   const HELP_HEAD_LINE = 9;              // gui/popover.HEAD_LINE: the small window's heading line under its figure's top
+  const HELP_HEADING = -1;               // explorers/lab.HELP_HEADING: Lab.help_line's answer for the block's heading line
   const clipFiles = new Map();           // "language|key" -> the promise of its data (fetched once, on demand)
   const clipStats = { paints: [], intervals: [] };
 
@@ -2379,6 +2437,13 @@
   // tooltip what it explains (HELP_TIPS), checked while its window is open; a slim one on the desktop (the method's on
   // its control's label line, the block's over its block, the small window's in its heading), a chip of the dock on a
   // phone, there named by its clip too ("How it works · CoP"), since two stand side by side.
+  // What a button explains (gui/clip_view.tip): the clip's own text "clip.<key>.tip" where the catalogs have one (the
+  // CoP's, the sensitivity's, the robustness sampling's, the constraints'), else its place's (HELP_TIPS)
+  function helpTip(place, key) {
+    const own = key ? "clip." + key + ".tip" : null;
+    return own && ((catalogs[language] || {})[own] !== undefined || catalogs.en[own] !== undefined) ? text(own) : text(HELP_TIPS[place]);
+  }
+
   function helpButton(place, desktop) {
     const label = el("span", { class: "chip-label" }, text("clip.button"));
     const button = el("button", { class: "chip help-chip help-" + place + (desktop ? " slim" : ""), type: "button", hidden: true,
@@ -2459,6 +2524,7 @@
       const button = nodes.helpButtons[place], item = places[place];
       const named = item ? text("clip.heading_of", { method: item.title }) : text("clip.button");
       button.setAttribute("aria-label", named);                     // two in a step told apart (HelpButton.name)
+      setTip(button, helpTip(place, item && item.key));             // what the clip it plays explains (clip_view.tip)
       if (page.layout !== "desktop") {                              // a phone: a chip of the dock each, named by its clip
         button.hidden = !item;
         nodes.helpLabels[place].textContent = named;
@@ -2481,8 +2547,9 @@
   }
 
   // On the desktop: the block's button over the block Lab.clip_block names, its right edge on the figure's right, centred
-  // on the line Lab.help_line says (CSS pixels from the figure's top: gui/blocks.BlockCard.hold); hidden where the
-  // block shows nothing it explains (line null), is not on show, or its figure is not drawn yet.
+  // on the line Lab.help_line says (CSS pixels from the figure's top: gui/blocks.BlockCard.hold), or on the block's
+  // heading where it says HELP_HEADING (the figure keeps no line's end free: the robustness bench's step 3); hidden where
+  // the block shows nothing it explains (line null), is not on show, or its figure is not drawn yet.
   function placeBlockHelp() {
     const nodes = page.nodes, button = nodes.helpButtons && nodes.helpButtons.block;
     if (!button || page.layout !== "desktop") return;
@@ -2498,7 +2565,9 @@
     button.hidden = false;
     const right = card.holder.offsetLeft + (parseFloat(card.canvas.style.width) || card.holder.offsetWidth);
     button.style.left = Math.round(right - button.offsetWidth) + "px";
-    button.style.top = Math.round(card.holder.offsetTop + helps.help_line - button.offsetHeight / 2) + "px";
+    const middle = helps.help_line === HELP_HEADING ? card.heading.offsetTop + card.heading.offsetHeight / 2
+      : card.holder.offsetTop + helps.help_line;
+    button.style.top = Math.round(middle - button.offsetHeight / 2) + "px";
   }
 
   // On the desktop: the small window's button at the right end of its heading's line (HELP_HEAD_LINE under its figure's
@@ -3600,7 +3669,7 @@
     const whole = width === meta.width && meta.pixel_width && meta.ratio;   // shown at its own density: one pixel drawn on one
     canvas.style.width = (whole ? meta.pixel_width / meta.ratio : width) + "px";      // pixel of the screen, never resampled
     canvas.style.height = (whole ? meta.pixel_height / meta.ratio : height) + "px";
-    if (pixels && meta.pixel_width) {
+    if (pixels && meta.pixel_width && meta.pixel_height) {               // a panel of no height (never drawn): nothing to put
       if (canvas.width !== meta.pixel_width) canvas.width = meta.pixel_width;
       if (canvas.height !== meta.pixel_height) canvas.height = meta.pixel_height;
       const context = canvas.getContext("2d");
@@ -3614,11 +3683,19 @@
       if (!panels.includes(page.panel)) page.panel = panels[0];
       // each tab its name and a short one (fitTabs shows the short ones where the full ones do not hold the row): a bench
       // of several responses has its objective space in the place of the 3D view, a simulation drawn its own panel
-      const third = text("web.panel.third." + page.view.bench.step_key);
+      // a bench of robustness (functions.robust): its right card the constraint's scatter at the design in focus, its step 3's
+      // third panel the RDO's steps
+      const robust = !!page.view.bench.robust;
+      const third = text("web.panel.third." + (robust && page.view.bench.step_key === "optimization" ? "rdo" : page.view.bench.step_key));
+      // a simulation drawn names its panel by its drawing (Response.drawing), its short name where the catalog has one
+      const drawn = text("web.panel.sketch." + page.view.bench.drawing);
+      const brief = "web.panel.short.sketch." + page.view.bench.drawing;
+      const drawnShort = (catalogs[language] || {})[brief] !== undefined || catalogs.en[brief] !== undefined ? text(brief) : drawn;
       const names = { plane: [text("web.panel.plane"), text("web.panel.short.plane")],
-                      space: page.view.bench.many ? [text("lab.pareto.doe.space_title"), text("web.panel.short.objectives")]
-                                                  : [text("web.panel.space"), text("web.panel.short.space")],
-                      sketch: [text("web.panel.sketch"), text("web.panel.sketch")],
+                      space: robust ? [text("web.panel.space.robust"), text("web.panel.space.robust")]
+                        : page.view.bench.many ? [text("lab.pareto.doe.space_title"), text("web.panel.short.objectives")]
+                        : [text("web.panel.space"), text("web.panel.short.space")],
+                      sketch: [drawn, drawnShort],
                       formulas: [text("web.panel.formulas"), text("web.panel.formulas")], third: [third, third] };
       const focused = nodes.panels.contains(document.activeElement);   // a tab chosen by the arrows keeps the focus
       nodes.panels.replaceChildren(...panels.map((panel) => {
@@ -3791,8 +3868,23 @@
   let tap = null;                        // a touch on a measure or the foot's line: {node, x, y, owned}, its tip on release
   const NO_PRESS = "canvas, input, select, textarea";               // their own gestures: the figure's, a slider's, a field's paste
   const moved = (at, event) => Math.hypot(event.clientX - at.x, event.clientY - at.y) > 10;
+  // The tooltip takes no press (pointer-events: none, style.css): whether the pointer is on it is read from its box
+  const overTip = (at) => {
+    if (tip.hidden || !at) return false;
+    const box = tip.getBoundingClientRect();
+    return at.x >= box.left && at.x <= box.right && at.y >= box.top && at.y <= box.bottom;
+  };
+  let onTip = false;                     // the mouse was over the tooltip shown: leaving it starts the grace, as leaving its owner
   document.addEventListener("pointermove", (event) => {
     pointerAt = { x: event.clientX, y: event.clientY };
+    if (event.pointerType === "mouse" && !tip.hidden) {
+      const over = overTip(pointerAt);
+      if (onTip && !over) {
+        const node = event.target.closest && event.target.closest("[data-tip]");
+        if (node !== tipOwner) { clearTimeout(leaveTimer); leaveTimer = setTimeout(leftTip, TIP_GRACE); }
+      }
+      onTip = over;
+    }
     if (press && moved(press, event)) {                             // a drag: no tooltip, and the one shown goes
       const shown = press.shown;
       endPress();
@@ -3865,27 +3957,37 @@
     tip.style.top = top + "px";
   }
 
+  function leftTip() {                    // the grace ended: the tooltip goes unless the pointer came back onto it
+    if (overTip(pointerAt)) return;
+    hideTip();
+    const node = document.elementFromPoint && pointerAt && document.elementFromPoint(pointerAt.x, pointerAt.y);
+    const owner = node && node.closest && node.closest("[data-tip]");
+    if (owner && owner.isConnected) showTipOf(owner, false, true);
+  }
+
   function hideTip() {
     clearTimeout(tipTimer);
     clearTimeout(leaveTimer);
     if (!tip.hidden) tipClosedAt = performance.now();
     tip.hidden = true;
     tipOwner = null;
+    onTip = false;
   }
 
   // The mouse: a tooltip waits TIP_DELAY, or none when one was shown less than TIP_AGAIN ago (along a toolbar: at once,
   // without its fade). WCAG 1.4.13: the tooltip shown stays while the pointer is on it, and while the pointer crosses
   // what lies between its owner and it (TIP_GRACE: nothing with a tip, or the owner's group around it).
   document.addEventListener("pointerover", (event) => {
-    if (event.pointerType !== "mouse") return;
+    if (event.pointerType !== "mouse") return;                      // a touch never shows a tooltip by hover
     clearTimeout(tipTimer);
-    if (tip.contains(event.target)) { clearTimeout(leaveTimer); return; }     // on the tooltip: it stays
+    pointerAt = { x: event.clientX, y: event.clientY };
+    if (overTip(pointerAt)) { clearTimeout(leaveTimer); onTip = true; return; }      // on the tooltip (by its box): it stays
     const node = event.target.closest && event.target.closest("[data-tip]");
     if (node && node === tipOwner) { clearTimeout(leaveTimer); return; }
     const shown = !tip.hidden;
     if (shown && (!node || node.contains(tipOwner))) {                // leaving towards the tooltip, maybe: a moment first
       clearTimeout(leaveTimer);
-      leaveTimer = setTimeout(() => { hideTip(); if (node && node.isConnected) showTipOf(node, false, true); }, TIP_GRACE);
+      leaveTimer = setTimeout(leftTip, TIP_GRACE);
       return;
     }
     if (!node) return;
@@ -3895,13 +3997,14 @@
   document.addEventListener("pointerdown", (event) => {
     const node = event.target.closest && event.target.closest("[data-tap='tip']");
     if (event.pointerType !== "mouse") touchedAt = performance.now();
-    if (event.pointerType !== "mouse" && node) {
+    const owned = !tip.hidden && tipOwner === node;
+    hideTip();                                                      // any pointer down: the tooltip shown goes (it never stays
+    if (event.pointerType !== "mouse" && node) {                    // after a touch, and never takes the press)
       endPress();
-      tap = { node, x: event.clientX, y: event.clientY, owned: tipOwner === node };
+      tap = { node, x: event.clientX, y: event.clientY, owned };   // a measure's tap: its tip shown on release, or left hidden
       return;
     }
     tap = null;
-    if (!tip.contains(event.target)) hideTip();
     startPress(event);
   }, true);
   document.addEventListener("focusin", (event) => {                 // a field focused by a finger says nothing over the keyboard

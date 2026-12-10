@@ -12,20 +12,20 @@
  * the sheet, the measures, shared), `.portrait` or `.compact` (landscape) for where they stand; its bar is
  * `.bar.in-bench.phone`; touch targets are 44 px: the phone's part, at the end, has its own sizes (app.js PHONE_*).
  */
-@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=812f4786e630") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=812f4786e630") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=812f4786e630") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=1018bcd3d094") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=1018bcd3d094") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=1018bcd3d094") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the glyphs Selawik lacks (Greek, subscripts, the minus sign, arrows): DejaVu's, as the figure draws them, the
    subscripts lowered under the baseline (build.lower_subscripts); every address stamped ?v=BUILD by web/build.py, the
    preload of index.html the same address */
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=812f4786e630") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=812f4786e630") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=1018bcd3d094") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=1018bcd3d094") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the problem card's serif: matplotlib's own STIXGeneral (regular, italic, bold, bold italic), cut by web/build.py to the
    glyphs the problems of the benches write (build.serif_characters), its licence beside it (fonts/LICENSE_STIX.txt) */
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=812f4786e630") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=812f4786e630") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=812f4786e630") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=812f4786e630") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=1018bcd3d094") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=1018bcd3d094") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=1018bcd3d094") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=1018bcd3d094") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
 
 :root {
   --window: var(--theme-deep);
@@ -260,6 +260,17 @@ body.busy { cursor: progress; }
 /* in a desktop's window the two switches as wide as the wider and every option as wide as the widest (app.js
    matchSwitches: gui/cover.match_widths): one block, each switch's options equal halves, their divides on one line */
 .mode-switch.even .segment, .track-switch.even .segment { flex: 1 1 0; }
+/* more tracks than one line holds (gui/cover.SWITCH_LINE, the window's OptionLines): in a desktop's window two options a
+   line, as wide as the mode's two, a lone last one the whole line; elsewhere (a phone, a short or narrow window) each
+   option as wide as its name, on as many lines as they need, the room of a line shared among its options */
+.track-switch.even.lines { flex-wrap: wrap; }
+.track-switch.even.lines .segment { flex: 1 0 49%; }
+.cover:not(.arranged) .track-switch.lines { flex-wrap: wrap; max-width: 100%; }
+/* a beta track's tag (benches.BETA, track.beta): a quiet word after the name, in the muted ink on a hairline pill, of one
+   weight whether chosen or not (a choice never moves the options); unread (the option's accessible name says it) */
+.track-tag { margin-left: 0; padding: 1px 5px; border: 1px solid var(--border); background: none;
+             border-radius: var(--radius-round); color: var(--muted); font-size: var(--fs-small); font-weight: 400;
+             line-height: 1.2; }      /* gui/marks.paint_tag: TAG_GAP 6 (the option's gap), TAG_PAD 5, TAG_RISE 1, no fill */
 .restart { margin-top: 14px; padding-left: 0; }
 .journey { flex: 0 1 860px; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px;
            position: relative; }
@@ -283,6 +294,10 @@ body.busy { cursor: progress; }
                        background: color-mix(in srgb, var(--window) 60%, var(--surface));
                        outline: 1px solid color-mix(in srgb, var(--text) 9%, transparent); outline-offset: -1px; }
 .picture .role-axis { display: none; }
+/* a limit's symbol on a picture (cover.TEXT, gui/cover.NAME_POINTS): semibold, centred on its point, on a halo of the
+   well's tone; 8 units of the picture's 100, 12 px on a desktop card's 150 px */
+.picture .mark-name { font: 600 8px var(--face); text-anchor: middle; dominant-baseline: central; paint-order: stroke;
+                      stroke: color-mix(in srgb, var(--window) 60%, var(--surface)); stroke-width: 2.4px; stroke-linejoin: round; }
 .card-texts { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .card-name { font-size: var(--fs-heading); font-weight: 600; display: flex; align-items: baseline; gap: 12px; }
 .challenge { color: var(--muted); font-size: var(--fs-body); text-wrap: pretty; }
@@ -424,6 +439,8 @@ body.busy { cursor: progress; }
 .column-segmented.marked.tight .segment { padding-inline: 8px; }
 .picks-line { display: flex; }
 .typed-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.typed-line.inline { flex-wrap: nowrap; }            /* Control.inline: its label, a spring, its symbol and its field on one line */
+.typed-line.inline .control-label { min-width: 0; }
 .symbol { font-family: var(--number-face); font-style: italic; font-size: var(--fs-heading); }
 .number { width: 64px; min-height: 36px; padding: 3px 8px; font-family: var(--number-face); font-size: var(--fs-large); color: var(--text); text-align: right;
           font-variant-numeric: tabular-nums; background: var(--window); border: 1px solid var(--theme-check-border); border-radius: var(--radius-field);
@@ -707,9 +724,10 @@ body.busy .busy-note { opacity: 0.95; }
 
 /* ------------------------------------------------------------------ tooltips, dialogs, errors */
 .tip { position: fixed; z-index: 50; max-width: 260px; padding: 7px 10px; border-radius: var(--radius-command); background: var(--raised); color: var(--text);
-       border: 1px solid var(--border); font-size: var(--fs-small); line-height: 1.4; white-space: pre-line; box-shadow: var(--depth-float); }
-/* the tooltip takes the pointer (WCAG 1.4.13: it can be hovered, app.js keeps it while the pointer is on it); shown at
-   once along a toolbar (.instant), it skips its fade (below) */
+       border: 1px solid var(--border); font-size: var(--fs-small); line-height: 1.4; white-space: pre-line; box-shadow: var(--depth-float); pointer-events: none; }
+/* the tooltip never takes a press (a tap or a click goes to what lies under it); it can still be hovered (WCAG 1.4.13:
+   app.js keeps it while the pointer is over its box, by geometry); shown at once along a toolbar (.instant), it skips its
+   fade (below) */
 .dialog { max-width: min(460px, calc(100vw - 32px)); padding: 22px 24px; border: 1px solid var(--border); border-radius: var(--radius-card);
           background: var(--surface); color: var(--text); box-shadow: var(--depth-float); overscroll-behavior: contain; }
 .dialog::backdrop { background: rgba(5, 8, 12, 0.6); }     /* palette.SHADOW: a ::backdrop inherits no custom property in older engines */
