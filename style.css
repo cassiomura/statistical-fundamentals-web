@@ -12,20 +12,20 @@
  * the sheet, the measures, shared), `.portrait` or `.compact` (landscape) for where they stand; its bar is
  * `.bar.in-bench.phone`; touch targets are 44 px: the phone's part, at the end, has its own sizes (app.js PHONE_*).
  */
-@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=1018bcd3d094") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=1018bcd3d094") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=1018bcd3d094") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=ccdc05d8b118") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=ccdc05d8b118") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=ccdc05d8b118") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the glyphs Selawik lacks (Greek, subscripts, the minus sign, arrows): DejaVu's, as the figure draws them, the
    subscripts lowered under the baseline (build.lower_subscripts); every address stamped ?v=BUILD by web/build.py, the
    preload of index.html the same address */
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=1018bcd3d094") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=1018bcd3d094") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=ccdc05d8b118") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=ccdc05d8b118") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the problem card's serif: matplotlib's own STIXGeneral (regular, italic, bold, bold italic), cut by web/build.py to the
    glyphs the problems of the benches write (build.serif_characters), its licence beside it (fonts/LICENSE_STIX.txt) */
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=1018bcd3d094") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=1018bcd3d094") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=1018bcd3d094") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=1018bcd3d094") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=ccdc05d8b118") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=ccdc05d8b118") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=ccdc05d8b118") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=ccdc05d8b118") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
 
 :root {
   --window: var(--theme-deep);
@@ -69,6 +69,7 @@
   --radius-command: var(--command-radius);
   --radius-card: 12px;
   --radius-round: 999px;
+  --radius-square: 2px;                  /* gui/cover.SQUARE_RADIUS: a bench's small square on the cover's list of tracks */
   /* depth: a light on a surface's top edge and a soft shadow in the page's darkest slate, the tones unchanged */
   --shade: var(--palette-shadow);
   --edge-light: color-mix(in srgb, var(--text) 6%, transparent);
@@ -163,7 +164,7 @@ body.busy { cursor: progress; }
 .bar-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; border: none; border-radius: var(--radius-command);
             background: transparent; color: var(--muted); }
 .bar-icon .icon { width: 18px; height: 18px; }
-/* the language: two options, PT | EN, a segmented switch named by "language", each option named by what it shows,
+/* the language: three options, PT | EN | ES, a segmented switch named by "language", each option named by what it shows,
    then the language's full name ("PT, Português (Brasil)"), the full name its tooltip */
 .language.segmented { flex: none; }
 .language .segment { min-height: 30px; padding: 2px 11px; font-size: var(--fs-small); letter-spacing: 0.04em; }
@@ -252,20 +253,36 @@ body.busy { cursor: progress; }
 .edition-version { margin-left: 3px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 .cover-title { font-size: var(--fs-title); line-height: 1.08; margin: 0 0 16px; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
 .lead { color: var(--muted); font-size: var(--fs-large); line-height: 1.55; margin: 0; text-wrap: pretty; }
-.mode-switch { margin-top: 28px; }
-/* the track under the mode (gui/cover.TrackSwitch): a second switch of the same kind; each option of both, its icon
-   beside its name (gui/cover.SWITCH_ICONS, TRACK_ICONS) */
-.track-switch { margin-top: 10px; }
-.mode-switch .segment, .track-switch .segment { flex: 1 0 auto; min-height: 36px; padding: 4px 18px; font-size: var(--fs-body); gap: 6px; }
-/* in a desktop's window the two switches as wide as the wider and every option as wide as the widest (app.js
-   matchSwitches: gui/cover.match_widths): one block, each switch's options equal halves, their divides on one line */
-.mode-switch.even .segment, .track-switch.even .segment { flex: 1 1 0; }
-/* more tracks than one line holds (gui/cover.SWITCH_LINE, the window's OptionLines): in a desktop's window two options a
-   line, as wide as the mode's two, a lone last one the whole line; elsewhere (a phone, a short or narrow window) each
-   option as wide as its name, on as many lines as they need, the room of a line shared among its options */
-.track-switch.even.lines { flex-wrap: wrap; }
-.track-switch.even.lines .segment { flex: 1 0 49%; }
-.cover:not(.arranged) .track-switch.lines { flex-wrap: wrap; max-width: 100%; }
+/* the labels over the mode and the tracks (gui/cover.CoverView's mode_label, track_label): small, semibold, spaced
+   capitals in the muted ink; the mode's switch and the list under them */
+.cover-label { margin: 20px 0 6px; color: var(--muted); font-size: var(--fs-caption); font-weight: 600; letter-spacing: 0.06em;
+               text-transform: uppercase; }
+.mode-switch .segment { flex: 1 0 auto; min-height: 36px; padding: 4px 18px; font-size: var(--fs-body); gap: 6px; }
+/* in a desktop's window the mode's switch and the list as wide as the title's column (app.js matchSwitches:
+   gui/cover.CoverView.fill_controls), the mode's two options equal halves */
+.mode-switch.even .segment { flex: 1 1 0; }
+/* the list of tracks (gui/cover.TrackList, TrackRow): a row a track on the mode's recessed track, the chosen row its
+   raised thumb; the icon, the name and its tag at the left, the squares of its benches and its count at the right */
+.track-list { flex-direction: column; gap: 2px; min-width: 260px; }
+.track-row { justify-content: flex-start; min-height: 30px; padding: 3px 12px; font-size: var(--fs-body); gap: 6px; }
+.track-squares { display: inline-flex; gap: 4px; margin-left: auto; padding-left: 9px; }
+.track-count { min-width: 3ch; margin-left: 9px; text-align: right; color: var(--muted); font-size: var(--fs-small);
+               font-weight: 400; font-variant-numeric: tabular-nums; }
+/* a bench's square (gui/cover.paint_square, benches.standing; never colour alone, each state its own form): passed
+   filled in the check's green, started an accent outline with a filled core, open a muted outline, locked its four
+   corners alone in a dimmer ink */
+.track-square { flex: none; width: 9px; height: 9px; border-radius: var(--radius-square); box-sizing: border-box; }
+.track-square.passed { background: var(--theme-ready); }
+.track-square.started { border: 1.5px solid var(--accent); background: var(--accent); background-clip: content-box; padding: 1.5px; }
+.track-square.open { border: 1.5px solid var(--muted); }
+.track-square.locked { --dim: color-mix(in srgb, var(--muted) 45%, var(--track));
+                       background: linear-gradient(var(--dim), var(--dim)) 0 0 / 3px 1.5px, linear-gradient(var(--dim), var(--dim)) 0 0 / 1.5px 3px,
+                                   linear-gradient(var(--dim), var(--dim)) 100% 0 / 3px 1.5px, linear-gradient(var(--dim), var(--dim)) 100% 0 / 1.5px 3px,
+                                   linear-gradient(var(--dim), var(--dim)) 0 100% / 3px 1.5px, linear-gradient(var(--dim), var(--dim)) 0 100% / 1.5px 3px,
+                                   linear-gradient(var(--dim), var(--dim)) 100% 100% / 3px 1.5px, linear-gradient(var(--dim), var(--dim)) 100% 100% / 1.5px 3px;
+                       background-repeat: no-repeat; }
+/* the line of the benches passed of every track: quiet, under the list */
+.cover-total { margin: 8px 0 0; color: var(--muted); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
 /* a beta track's tag (benches.BETA, track.beta): a quiet word after the name, in the muted ink on a hairline pill, of one
    weight whether chosen or not (a choice never moves the options); unread (the option's accessible name says it) */
 .track-tag { margin-left: 0; padding: 1px 5px; border: 1px solid var(--border); background: none;
@@ -869,9 +886,10 @@ body.busy .busy-note { opacity: 0.95; }
   .edition { margin-bottom: 6px; }
   .cover-title { font-size: 25px; margin-bottom: 6px; }
   .lead { font-size: 14px; line-height: 1.4; }
-  .mode-switch { margin-top: 10px; }
-  .track-switch { margin-top: 6px; }
-  .mode-switch .segment, .track-switch .segment { min-height: 44px; padding: 4px 14px; }
+  .cover-label { margin: 10px 0 4px; }
+  .mode-switch .segment { min-height: 44px; padding: 4px 14px; }
+  .track-list { width: 100%; min-width: 0; }
+  .track-row { min-height: 44px; }
   .journey { flex: 1 1 auto; min-width: 0; gap: 12px; }
   .journey::before { top: 24px; bottom: 24px; }
   .bench-card { gap: 14px; padding: 8px 12px 8px 0; }
@@ -887,15 +905,19 @@ body.busy .busy-note { opacity: 0.95; }
   .bar:not(.in-bench) .bar-name { display: none; }
   .cover { display: block; padding: 14px 16px 32px; }
   .cover-inner { flex-direction: column; justify-content: flex-start; gap: 16px; margin: 0; }
-  .language { max-width: 108px; }
+  .language { max-width: 152px; }
   .language .segment { min-width: 44px; min-height: 44px; padding: 2px 8px; }     /* 44 px targets; the bar one row at 360 px */
   .restart[style*="hidden"] { display: none; }
   .lede { flex: none; min-width: 0; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; }
   .edition { flex: none; margin-bottom: 8px; }
   .cover-title { flex: 1 0 100%; font-size: 29px; margin-bottom: 8px; }
   .lead { flex: 1 0 100%; font-size: 15px; line-height: 1.45; }
-  .mode-switch, .track-switch { flex: none; margin-top: 12px; }
-  .mode-switch .segment, .track-switch .segment { min-height: 44px; padding: 4px 12px; }
+  .cover-label { flex: 1 0 100%; margin: 12px 0 4px; }
+  .mode-switch { flex: none; }
+  .mode-switch .segment { min-height: 44px; padding: 4px 12px; }
+  .track-list { flex: 1 0 100%; min-width: 0; }
+  .track-row { min-height: 44px; }
+  .cover-total { flex: 1 0 100%; }
   .restart { flex: 1 0 100%; }
   .journey::before { left: 21px; }
   .bench-card { display: grid; grid-template-columns: 44px 96px minmax(0, 1fr); align-items: start; gap: 6px 12px;

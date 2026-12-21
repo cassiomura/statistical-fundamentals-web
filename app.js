@@ -2,9 +2,10 @@
  * Statistical Fundamentals, the web version: the page. It shows what the laboratory in Python computes (worker.js runs
  * web/bridge.py in Pyodide) and sends it what the reader does; it computes nothing of the study itself.
  *
- *   the cover     the benches of a track on one thread, the Student | Teacher switch and under it the track's (every
- *                 track of benches.TRACKS, on lines of two on the desktop page, a beta track's tag "beta" after its
- *                 name; op "track", remembered by the bridge's persist), the bar (share: the site's QR code,
+ *   the cover     the benches of a track on one thread, the Student | Teacher switch and under it the list of tracks
+ *                 (every track of benches.TRACKS, a row each: a beta track's tag "beta" after its name, a square per
+ *                 bench by its standing and the count passed; op "track", remembered by the bridge's persist), the
+ *                 line of the benches passed of every track, the bar (share: the site's QR code,
  *                 also in a bench's bar on the desktop; sound, language);
  *                 in a desktop's window placed by gui/cover.py's numbers (arrangeCover, its page's air tightened where
  *                 the cards would not hold the first screen: PAGE_TIGHT), larger past full HD; a passed card's check
@@ -93,7 +94,6 @@
                                          // while the dock keeps DOCK_FLOOR (portrait) or the figure still fits (landscape)
   const SETTLE_MS = 220;                 // a phone's screen resized: the figure is asked for once it settles
   const LONG_PRESS = 500;                // milliseconds a touch rests before the tooltip of what it presses shows
-  const SWITCH_LINE = 2;                 // gui/cover.SWITCH_LINE: the most options of a cover switch on one line of the desktop page
   const COVER_TIGHT = 12;                // gui/cover.PAGE_TIGHT: the page's air above and below where the cards would not hold
   const SMALL_DOT = 1.5 * 3.0 / 4.4;     // gui/cover's SMALL_DOT of DOT: a design of many in a small picture (Mark.small)
   const HATCH_INK = 0.5;                 // gui/cover.HATCH_INK: of its colour a limit's cross-hatch shows
@@ -101,6 +101,7 @@
   const BAND_MARKS = { across: "axis_across", up: "axis_up" };     // gui/lab_views.BAND_MARKS: the mark before an axis's options
   const BAND_CHIP = "recenter";          // gui/lab_views.BAND_CHIP: the chip that puts the slice back
   const REVEAL_MARK = "eye";             // gui/lab_views.REVEAL_MARK: "Show f"
+  const FRONT_MARK = "front";            // gui/lab_views.FRONT_MARK: "Pareto front"
   const CARD_MARGIN = 12;                // gui/blocks.CARD_MARGINS' left and right: a block's scroll bar stands in the right one
   const SCROLL_WIDTH = 6;                // gui/blocks.SCROLL_WIDTH: the slim scroll bar of a table longer than its block
   const WHEEL_ROW = 33;                  // pixels of the wheel for one row of a block's table (a notch of 100: three rows, as Qt's)
@@ -113,6 +114,7 @@
     next: (lab) => lab.next || null,                                // {label, tip}: "Next bench →" or "Back to the cover"
     foot: (action) => !!action.foot,                                // a chip of the column's foot (Action.foot), over the status line
     reveal: (lab) => lab.reveal || null,                            // {offered, checked, label, tip, mark, box: [x, top, w, h] | null}
+    front: (lab) => lab.front || null,                              // "Pareto front": the same shape (Plan.toggle's box)
     blocks: (lab) => lab.blocks || [],                              // [{key, title, note, tip, least, most, live, rows, scroll}]
     slot: (bench) => bench.slot || null,                            // {rows, problem}: the card's slot, the bench's
     onLine: (control) => control.on_line || [],                     // the slim commands on a control's label line
@@ -135,8 +137,8 @@
     // top; null: no button), places: {method | block | popover: {key, title}}}
     clips: (lab) => lab.clips || { row: "", block: "", help_line: null, places: {} },
     clipAddress: (language, key, build) => "clips/" + language + "/" + key + ".json?v=" + encodeURIComponent(build),
-    op: { onward: "onward", reveal: "reveal", blockPointer: "block_pointer", blockPress: "block_press", blockScroll: "block_scroll",
-          popover: "popover" },
+    op: { onward: "onward", reveal: "reveal", front: "front", blockPointer: "block_pointer", blockPress: "block_press",
+          blockScroll: "block_scroll", popover: "popover" },
   };
   const POPOVER_BESIDE = 10, POPOVER_UNDER = 6, POPOVER_EDGE = 8;   // gui/popover.BESIDE, UNDER, EDGE
   const UNDER_CARD = 8;                  // gui/popover.UNDER_CARD: from the received card's foot to the button
@@ -156,11 +158,19 @@
     return found;
   }
 
+  // The languages of the catalogs (i18n.LANGUAGES), in the bar's order: Portuguese first (the owner's), then English,
+  // then Spanish; a language's tag for <html lang> and an option's lang; a code the page knows, or not.
+  const LANGUAGES = ["pt_BR", "en", "es"];
+  const HTML_LANG = { pt_BR: "pt-BR", en: "en", es: "es" };
+  const known = (code) => LANGUAGES.includes(code);
+  const htmlLang = (code) => HTML_LANG[code] || "en";
+
   function browserLanguage() {
     const asked = new URLSearchParams(location.search).get("lang");
-    if (asked === "en" || asked === "pt_BR") return asked;
+    if (known(asked)) return asked;
     const languages = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"];
-    return languages.some((each) => String(each).toLowerCase().startsWith("pt")) ? "pt_BR" : "en";
+    const speaks = (prefix) => languages.some((each) => String(each).toLowerCase().startsWith(prefix));
+    return speaks("pt") ? "pt_BR" : speaks("es") ? "es" : "en";     // Portuguese, else Spanish, else English
   }
 
   // ---------------------------------------------------------------- what is kept between visits
@@ -396,7 +406,7 @@
         const query = new URLSearchParams(location.search);
         const mode = query.get("mode");
         if (mode === "teacher" || mode === "student") kept.mode = mode;
-        if (query.get("lang") === "en" || query.get("lang") === "pt_BR") kept.language = query.get("lang");
+        if (known(query.get("lang"))) kept.language = query.get("lang");
         const motion = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
         // ?track= as ?mode=: a track the bridge knows (benches.TRACKS) overrides the kept one for this visit and is then
         // kept (persist); any other value is ignored there, the kept track (or the first) standing
@@ -558,7 +568,7 @@
     if (view.persist) save(view.persist);
     if (language !== view.language) {
       language = view.language;
-      document.documentElement.lang = language === "pt_BR" ? "pt-BR" : "en";
+      document.documentElement.lang = htmlLang(language);
       page.signature = null;
     }
     document.title = text("cover.title");
@@ -574,19 +584,18 @@
   }
 
   // ---------------------------------------------------------------- the bar
-  // The language: a segmented switch of two options (PT | EN, the catalogs' short names: Portuguese first, the owner's
-  // order, whatever order the bridge lists them in), a radio group named by "language", each option named by what it
+  // The language: a segmented switch of three options (PT | EN | ES, the catalogs' short names: Portuguese first, the
+  // owner's order, LANGUAGES, whatever order the bridge lists them in), a radio group named by "language", each option named by what it
   // shows, then the language's full name in that language ("PT, Português (Brasil)": WCAG 2.5.3), the full name its tooltip.
-  const LANGUAGE_ORDER = ["pt_BR", "en"];
   function languageBox(view) {
     const box = el("div", { class: "segmented language", role: "radiogroup", "aria-label": view.bar.language });
-    const rank = (code) => (LANGUAGE_ORDER.includes(code) ? LANGUAGE_ORDER.indexOf(code) : LANGUAGE_ORDER.length);
+    const rank = (code) => (known(code) ? LANGUAGES.indexOf(code) : LANGUAGES.length);
     const languages = view.languages.slice().sort((a, b) => rank(a[0]) - rank(b[0]));
     for (const [code, name] of languages) {
       const chosen = code === view.language;
       const short = text("web.language.short." + code);
       const option = el("button", { class: "segment" + (chosen ? " checked" : ""), type: "button", role: "radio", "aria-checked": String(chosen),
-                                    "aria-label": short + ", " + name, lang: code === "pt_BR" ? "pt-BR" : "en",
+                                    "aria-label": short + ", " + name, lang: htmlLang(code),
                                     onclick: () => { if (code !== page.view.language) ask("language", { language: code }); } },
                         segmentName(short));
       setTip(option, name);
@@ -701,7 +710,7 @@
     stopHelp();                                                      // the help animations' too, their frames stopped
     const cover = view.cover;
     const focused = document.activeElement;                          // an option chosen by the arrows: the focus stays on its switch
-    const inSwitch = focused && focused.closest ? (focused.closest(".mode-switch") ? "mode" : focused.closest(".track-switch") ? "track" : "") : "";
+    const inSwitch = focused && focused.closest ? (focused.closest(".mode-switch") ? "mode" : focused.closest(".track-list") ? "track" : "") : "";
     const switcher = el("div", { class: "segmented mode-switch", role: "radiogroup", "aria-label": cover.mode_label });
     for (const mode of cover.modes) {                                // each option its icon beside its name (gui/cover.SWITCH_ICONS)
       switcher.append(el("button", { class: "segment" + (mode.key === view.mode ? " checked" : ""), type: "button", role: "radio",
@@ -711,24 +720,35 @@
     }
     rove(switcher);
     setTip(switcher, cover.mode_line);                               // what the mode means: its tooltip, no grey line (D5)
-    // the track under the mode (gui/cover.TrackSwitch): every track of benches.TRACKS in its order, each option its icon
-    // and its tooltip (what the track holds); a track of benches.BETA its quiet tag "beta" after its name (a word, never
-    // colour alone; unread, its accessible name says it: "FEA, beta"); more tracks than SWITCH_LINE stand on lines of
-    // two on the desktop page (.lines: gui/cover.SWITCH_LINE), a phone's on as many lines as they need
+    // the list of tracks under the mode (gui/cover.TrackList, the owner's letter A of 2026-12-13): every track of
+    // benches.TRACKS in its order, one row each on the mode's recessed track, the chosen row its raised thumb; a row its
+    // icon, its name, a track of benches.BETA its quiet tag "beta" after it (unread: its accessible name says "FEA, beta"),
+    // then a small square per bench of the track in its order (benches.standing: passed filled green, started an accent
+    // outline with a core, open a muted outline, locked its corners alone, dimmer) and its count "n/4"; its description
+    // says the count in words ("Mathematics, 2 of 4 benches complete") before what the track holds
     const all = cover.tracks || [];
-    const tracks = el("div", { class: "segmented track-switch" + (all.length > SWITCH_LINE ? " lines" : ""), role: "radiogroup",
-                               "aria-label": cover.track_label });
+    const tracks = el("div", { class: "segmented track-list", role: "radiogroup", "aria-label": cover.track_label });
     for (const track of all) {
-      const option = el("button", { class: "segment" + (track.key === cover.track ? " checked" : ""), type: "button", role: "radio",
+      const squares = el("span", { class: "track-squares", "aria-hidden": "true" });
+      for (const said of track.standings || []) squares.append(el("span", { class: "track-square " + said }));
+      const option = el("button", { class: "segment track-row" + (track.key === cover.track ? " checked" : ""), type: "button", role: "radio",
                                     "aria-checked": String(track.key === cover.track), "data-track": track.key,
                                     "aria-label": track.beta ? track.label : null,
                                     onclick: () => { if (track.key !== page.view.cover.track) ask("track", { track: track.key }); } },
                         track.icon ? icon(track.icon, "mark") : null, segmentName(track.name),
-                        track.beta ? el("span", { class: "track-tag", "aria-hidden": "true" }, track.beta) : null);
+                        track.beta ? el("span", { class: "track-tag", "aria-hidden": "true" }, track.beta) : null,
+                        squares, el("span", { class: "track-count", "aria-hidden": "true" }, track.count || ""));
       setTip(option, track.tip);
+      if (track.described) option.setAttribute("aria-description", track.described + ". " + track.tip);
       tracks.append(option);
     }
     rove(tracks);
+    // the labels over the two (unread: each group's accessible name says it) and the line of the benches passed of every
+    // track, a student's only (gui/cover.CoverView.set_game: hidden to a teacher, its room kept, so that a change of mode
+    // moves nothing)
+    const modeLabel = el("p", { class: "cover-label", "aria-hidden": "true" }, cover.mode_label);
+    const trackLabel = el("p", { class: "cover-label", "aria-hidden": "true" }, cover.track_label);
+    const total = el("p", { class: "cover-total", style: view.mode === "student" ? null : "visibility:hidden" }, cover.total || "");
     const restart = el("button", { class: "quiet-button restart", type: "button", onclick: confirmRestart,
                                    style: cover.restart ? null : "visibility:hidden" }, cover.restart_texts.command);
     setTip(restart, cover.restart_texts.tip);
@@ -736,7 +756,7 @@
     const edition = el("p", { class: "edition" }, el("span", { class: "edition-name" }, cover.edition), " ",
                        el("span", { class: "edition-version" }, cover.version || document.body.dataset.version));
     const lede = el("section", { class: "lede" }, edition, el("h1", { class: "cover-title" }, cover.title),
-                    el("p", { class: "lead" }, cover.lead), switcher, tracks, restart);
+                    el("p", { class: "lead" }, cover.lead), modeLabel, switcher, trackLabel, tracks, total, restart);
     const journey = el("ol", { class: "journey" });
     cover.cards.forEach((card) => journey.append(coverCard(card)));
     const body = el("div", { class: "cover" }, el("div", { class: "cover-inner" }, lede, journey));
@@ -828,32 +848,21 @@
     if (tighten !== true && !cover.classList.contains("tight") && cards > screen + 1) arrangeCover(true);   // texts taller than a row
   }
 
-  // The cover's two switches as wide as the wider, one block with their edges aligned (gui/cover.match_widths), in a
-  // desktop's window (`on`): every option as wide as the widest of both, a switch of more options than SWITCH_LINE on
-  // lines of two (.lines: the window's OptionLines, a lone last option the whole line), so that the block is two options
-  // wide; each as wide as its options otherwise (a phone puts them on one row where both fit, its tracks on as many lines
-  // as they need).
+  // The mode's switch and the list of tracks as wide as each other, one block with their edges aligned
+  // (gui/cover.CoverView.fill_controls), in a desktop's window (`on`): both the title's column wide, the mode's two
+  // options equal halves; elsewhere (a phone, a short or narrow window) each as wide as it is, the list's rows as wide as
+  // the widest.
   function matchSwitches(lede, on) {
-    const switches = lede ? [...lede.querySelectorAll(".mode-switch, .track-switch")] : [];
+    const switches = lede ? [...lede.querySelectorAll(".mode-switch, .track-list")] : [];
     for (const each of switches) {
       each.style.minWidth = "";
       each.style.width = "";
       each.classList.remove("even");
     }
     if (!on || switches.length < 2) return;
-    const options = (each) => [...each.querySelectorAll(".segment")].map((one) => one.getBoundingClientRect().width);
-    const option = Math.max(...switches.flatMap(options));          // the widest option of both, measured on one line
-    const inset = (each) => each.getBoundingClientRect().width - options(each).reduce((sum, one) => sum + one, 0);   // its insets
-    const line = (each) => {                                        // the options of its widest line
-      const count = each.querySelectorAll(".segment").length;
-      return each.classList.contains("lines") ? Math.min(count, SWITCH_LINE) : count;
-    };
-    const natural = (each) => (each.classList.contains("lines") ? 0 : each.getBoundingClientRect().width);
-    const widest = Math.max(...switches.map((each) => Math.max(natural(each), line(each) * option + inset(each))));
     for (const each of switches) {
-      each.style.minWidth = Math.ceil(widest) + "px";
-      if (each.classList.contains("lines")) each.style.width = Math.ceil(widest) + "px";   // its lines of two (style.css)
-      each.classList.add("even");                                   // its options equal shares of it (flex: 1 1 0)
+      each.style.width = "100%";
+      each.classList.add("even");                                   // the mode's options equal shares of it (flex: 1 1 0)
     }
   }
 
@@ -1062,6 +1071,7 @@
       page.needBlocks = Object.values(page.nodes.blockCards).some((card) => !card.node.hidden && !card.holder.hidden && !card.canvas.width);
     }
     placeReveal(bench.lab);
+    placeFront(bench.lab);
     scheduleFrame(bench.lab.playing);
     if ((built && !pixels) || stale()) {
       ask("render", {}, { transient: true, group: "render" });       // a new canvas, or the page settled at another size
@@ -1186,12 +1196,20 @@
       if (reveal) ask(WIRE.op.reveal, { on: !reveal.checked });
     } }, icon((WIRE.reveal(lab) && WIRE.reveal(lab).mark) || REVEAL_MARK, "mark"), nodes.revealLabel);
     if (!desktop) chips.append(nodes.reveal);                       // a phone's plan keeps no box for it: among the chips
+    // "Pareto front" (gui/lab_views.front_chip, explorers/twin.py): on a bench of two objectives drawn as their two 3D
+    // views, a checkable chip under "Show the true front" in the box the plan keeps for it (Plan.toggle) puts the
+    // objective space back; a view, never the study. The desktop's alone: a phone's figure is never twinned
+    nodes.frontLabel = el("span", { class: "chip-label" });
+    nodes.front = el("button", { class: "chip reveal-chip front-chip", type: "button", "aria-pressed": "false", hidden: true, onclick: () => {
+      const front = WIRE.front(page.view.bench.lab);
+      if (front) ask(WIRE.op.front, { on: !front.checked });
+    } }, icon((WIRE.front(lab) && WIRE.front(lab).mark) || FRONT_MARK, "mark"), nodes.frontLabel);
     if (!desktop) chips.append(nodes.popButton);                    // a phone's card is behind "i": the small window's button too
     if (!nodes.helpButton.parentNode) chips.append(nodes.helpButton);   // no label line to stand on (a phone): a chip
     if (!desktop) chips.append(nodes.helpButtons.block, nodes.helpButtons.popover);   // a phone: the second help a chip too
     // the busy note: on the desktop in the bar (drawBench puts it there), never over the figure; on a phone over its box
     nodes.busy = el("div", { class: "busy-note", "aria-hidden": "true" }, text("web.busy"));
-    nodes.figureBox = el("div", { class: "figure-box" }, desktop ? nodes.reveal : null, nodes.canvas, nodes.keys, nodes.alert);   // Show f: before the figure for the keyboard
+    nodes.figureBox = el("div", { class: "figure-box" }, desktop ? nodes.reveal : null, desktop ? nodes.front : null, nodes.canvas, nodes.keys, nodes.alert);   // Show f: before the figure for the keyboard
     if (!desktop) nodes.figureBox.append(nodes.busy);
     nodes.figureBox.addEventListener("scroll", () => fold(nodes.figureBox, false), { passive: true });
     nodes.metrics = el("div", { class: "metrics" });
@@ -2094,6 +2112,36 @@
       setTip(nodes.reveal, reveal.tip);
     }
     placeReveal(lab);
+    updateFront(lab);
+  }
+
+  // "Pareto front" (gui/lab_views.place_front): as "Show f", at the right end and the top of its own box (Plan.toggle)
+  function updateFront(lab) {
+    const nodes = page.nodes, front = WIRE.front(lab);
+    if (!nodes.front) return;
+    if (front) {
+      nodes.frontLabel.textContent = front.label;
+      nodes.front.setAttribute("aria-pressed", String(!!front.checked));
+      setTip(nodes.front, front.tip);
+    }
+    placeFront(lab);
+  }
+
+  function placeFront(lab) {
+    const nodes = page.nodes, front = WIRE.front(lab);
+    if (!nodes.front) return;
+    const box = page.layout === "desktop" && front && front.offered && front.box;
+    nodes.front.hidden = !box || !page.meta || !page.meta.width;
+    if (nodes.front.hidden) return;
+    const [x, top, wide, tall] = box;
+    nodes.front.style.height = tall + "px";
+    nodes.front.style.maxWidth = "";
+    nodes.front.style.left = Math.max(0, Math.round(x + wide - nodes.front.getBoundingClientRect().width)) + "px";
+    nodes.front.style.top = Math.max(0, Math.round(top - (page.meta.top || 0))) + "px";
+    if (window.ResizeObserver && !nodes.frontWatched) {
+      nodes.frontWatched = new ResizeObserver(() => { if (page.view && page.view.bench) placeFront(page.view.bench.lab); });
+      nodes.frontWatched.observe(nodes.front);
+    }
   }
 
   // At the right end and the top of the box the figure's plan keeps for it (CSS pixels from the figure's top left), as
@@ -4069,8 +4117,8 @@
     catalogs = data;
     const kept = load();                                            // the address's language first, as boot does, then the one kept
     const asked = new URLSearchParams(location.search).get("lang");
-    language = asked === "en" || asked === "pt_BR" ? asked : kept.language === "en" || kept.language === "pt_BR" ? kept.language : browserLanguage();
-    document.documentElement.lang = language === "pt_BR" ? "pt-BR" : "en";
+    language = known(asked) ? asked : known(kept.language) ? kept.language : browserLanguage();
+    document.documentElement.lang = htmlLang(language);
     start();
   }, (error) => {
     const box = document.getElementById("loading-error");               // no catalog yet: the error as it came

@@ -6,19 +6,22 @@
 "use strict";
 (() => {
   const address = new URL(".", location.href).href;
+  const HTML_LANG = { pt_BR: "pt-BR", en: "en", es: "es" };     // the catalogs' languages (app.js: LANGUAGES)
   let language = "en";
   try {
     const kept = JSON.parse(localStorage.getItem("statistical-fundamentals") || "{}") || {};
-    if (kept.language === "en" || kept.language === "pt_BR") language = kept.language;
-    else if ((navigator.language || "").toLowerCase().startsWith("pt")) language = "pt_BR";
+    const browser = (navigator.language || "").toLowerCase();
+    if (Object.keys(HTML_LANG).includes(kept.language)) language = kept.language;
+    else if (browser.startsWith("pt")) language = "pt_BR";
+    else if (browser.startsWith("es")) language = "es";
   } catch (error) { /* nothing kept */ }
-  fetch("texts.json?v=1018bcd3d094").then((response) => response.json()).then((catalogs) => {
+  fetch("texts.json?v=ccdc05d8b118").then((response) => response.json()).then((catalogs) => {
     const text = (key, params) => {
       let found = (catalogs[language] || {})[key] ?? catalogs.en[key] ?? "[" + key + "]";
       if (params) found = found.replace(/\{(\w*)\}/g, (whole, name) => (name in params ? String(params[name]) : whole));
       return found;
     };
-    document.documentElement.lang = language === "pt_BR" ? "pt-BR" : "en";
+    document.documentElement.lang = HTML_LANG[language];
     document.getElementById("title").textContent = text("web.qr.title");
     document.getElementById("lead").textContent = text("web.qr.lead");
     document.getElementById("back").textContent = text("web.qr.back");
