@@ -1,6 +1,7 @@
 /*
  * Statistical Fundamentals, the web version: the page. It shows what the laboratory in Python computes (worker.js runs
- * web/bridge.py in Pyodide) and sends it what the reader does; it computes nothing of the study itself.
+ * web/bridge.py in Pyodide) and sends it what the reader does; it computes nothing of the study itself. "The window"
+ * and every name under gui/ point to the desktop window of the tag v4.0.0, where a behaviour came from (it left in 5.0.0).
  *
  *   the cover     the benches of a track on one thread, the Student | Teacher switch and under it the list of tracks
  *                 (every track of benches.TRACKS, a row each: a beta track's tag "beta" after its name, a square per
@@ -10,8 +11,8 @@
  *                 in a desktop's window placed by gui/cover.py's numbers (arrangeCover, its page's air tightened where
  *                 the cards would not hold the first screen: PAGE_TIGHT), larger past full HD; a passed card's check
  *                 after its name, the bench's facts under it (inputs, objectives, constraints); the title's column in
- *                 its own order, on purpose: the version's mark, title, lead, then the switch (the desktop puts the
- *                 switch first; a visitor of the site reads what it is before choosing a mode)
+ *                 its own order, on purpose: the version's mark, title, lead, then the switch (a visitor
+ *                 reads what it is before choosing a mode)
  *   a bench       the bar (Home, the bench's name and its check once passed, the pills of its steps), the column of the
  *                 step's controls and its blocks, the figure (drawn by the lab in Python, as RGBA pixels)
  *
