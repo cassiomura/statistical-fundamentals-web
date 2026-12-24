@@ -12,7 +12,8 @@
  *                 warns of; the panel of the next step wears a filled arrow, a bench passed its check, a locked one a
  *                 padlock (a press says why in its line); at the foot the rights and, once a student passed a bench, the
  *                 count and "Start again". The version is in About
- *   a bench       the bar (Home, the bench's name and its check once passed, the pills of its steps), the column of the
+ *   a bench       the bar (the site's symbol and name, one button to the cover, a phone's an arrow back; the bench's name
+ *                 and its check once passed; the pills of its steps; sound, language and About), the column of the
  *                 step's controls and its blocks, the figure (drawn by the lab in Python, as RGBA pixels)
  *
  * The requests go one at a time to the worker, in order; a request that only refreshes (the pointer moving, the page
@@ -143,7 +144,9 @@
   const STAGES = ["python", "numpy", "matplotlib", "app", "cover"];
 
   // ---------------------------------------------------------------- texts
-  let catalogs = { en: {} };
+  // Until texts.json comes, and where it never does, the few texts of a failure that the build wrote into the page itself
+  // (build.FAILURE_TEXTS, from the same catalogs): a laboratory that cannot load always says so in words.
+  let catalogs = JSON.parse(document.body.dataset.texts);
   let language = "en";
 
   function text(key, params) {
@@ -262,7 +265,7 @@
 
   // ---------------------------------------------------------------- sound (gui/sounds.SoundController)
   const sound = {
-    enabled: load().sound !== false,
+    enabled: load().sound === true,                                 // off until the reader turns it on (standard 1.0, V8)
     last: -Infinity, lastCue: null, until: 0, priority: 0, playing: null, cache: {},
     play(cue) {
       if (!this.enabled || !(cue in SOUNDS)) return;
@@ -338,10 +341,10 @@
       try {
         apply(JSON.parse(message.text), JSON.parse(message.meta || "{}"), message.pixels, done, WIRE.blockPixels(message));
       } catch (error) {
-        showError(String(error && error.stack ? error.stack : error));
+        broke(String(error && error.stack ? error.stack : error));
       }
     } else if (message.error) {
-      showError(message.error);
+      broke(message.error);
     }
     pump();
   }
@@ -400,20 +403,36 @@
     document.getElementById("loading-stage").textContent = text("web.loading." + stage) + " " + text("web.loading.percent", { percent });
   }
 
-  function failed(error) {
+  // The laboratory did not load: what happened and what to do, in the place of the stages (style.css: .failed), "Try again"
+  // under it, and the technical text folded under "Details". A reason already known (a browser without support) has its
+  // own `message`, and nothing to fold.
+  function failed(details, message) {
+    document.getElementById("loading-card").classList.add("failed");
     const box = document.getElementById("loading-error");
-    box.textContent = text("web.loading.failed", { error });
+    box.textContent = message || text("web.loading.failed");
     box.hidden = false;
     const retry = document.getElementById("loading-retry");
     retry.textContent = text("web.loading.retry");
     retry.hidden = false;
     retry.onclick = () => location.reload();
+    const fold = document.getElementById("loading-details");
+    fold.hidden = !details;
+    if (!details) return;
+    fold.querySelector("summary").textContent = text("web.error.details");
+    fold.querySelector("pre").textContent = details;
+    console.error(details);
+  }
+
+  // An error nothing handled: while the loading screen still stands, the laboratory did not load; after it, the page goes on.
+  function broke(details) {
+    if (document.getElementById("loading").hidden) showError(details);
+    else failed(details);
   }
 
   function start() {
     loadingTexts();
     if (typeof Worker === "undefined" || typeof WebAssembly === "undefined") {
-      failed(text("web.unsupported"));
+      failed("", text("web.unsupported"));
       return;
     }
     progress(STAGES[0], 0.02);
@@ -437,7 +456,7 @@
         ask("boot", { saved: kept, language: browserLanguage(), motion, track: query.get("track") });
       }
     };
-    worker.onerror = (event) => failed(event.message || "worker");
+    worker.onerror = (event) => broke(event.message || "worker.js");
     worker.postMessage({ type: "start", build: BUILD });
   }
 
@@ -507,7 +526,7 @@
   }
 
   function estimateSize(ratio) {
-    const bar = 49;                                                 // the bar, as it comes; a band's line where the lab has one
+    const bar = 48;                                                 // the bar (style.css: --bar); a band's line where the lab has one
     const lab = page.view && page.view.bench && page.view.bench.lab;
     const band = lab && lab.controls.some(WIRE.band) ? 30 + BAND_BELOW + STAGE_GAP : 0;
     return { width: Math.max(window.innerWidth - COLUMN - 40, 120), height: Math.max(window.innerHeight - bar - STAGE_INSETS[1] - band, 200), ratio };
@@ -629,8 +648,7 @@
     return box;
   }
 
-  // The QR code of the site (openShare): a small icon button beside the sound and the language, in the cover's header and
-  // in a bench's bar on a computer.
+  // The QR code of the site (openShare): a small icon button in the cover's header alone (a computer's; standard 1.0, V2).
   function shareButton() {
     const share = el("button", { class: "bar-icon share", type: "button", "aria-label": text("web.share"), "aria-haspopup": "dialog",
                                  onclick: openShare }, icon("qr"));
@@ -647,9 +665,16 @@
     return button;
   }
 
-  function redrawSound() {                                           // where the button stands: the bar, or the cover's header
-    const old = document.querySelector("#screen .sound");
-    if (!old) return drawBar(page.view);
+  // About (openAbout): the last button of the cover's header and of a bench's bar on a computer.
+  function aboutButton() {
+    const about = el("button", { class: "bar-icon about", type: "button", "aria-label": text("web.about"), "aria-haspopup": "dialog",
+                                 onclick: openAbout }, icon("about"));
+    setTip(about, text("web.about"));
+    return about;
+  }
+
+  function redrawSound() {                                           // in its place, the bar's or the cover's: the focus stays on it
+    const old = document.querySelector(".sound");
     const fresh = soundButton(page.view), focused = document.activeElement === old;
     old.replaceWith(fresh);
     if (focused) fresh.focus();
@@ -667,7 +692,7 @@
     const phone = arrangementOf() !== "desktop";
     const bench = view.bench;
     const signature = JSON.stringify([view.language, view.languages, view.bar, bench.name, WIRE.passed(bench), WIRE.passedText(bench), bench.pills,
-                                      sound.enabled, phone]);
+                                      phone]);
     if (signature === page.barSignature && bar.childElementCount) return;
     page.barSignature = signature;
     const focused = document.activeElement;                          // an option of the language chosen by the arrows: the
@@ -675,8 +700,10 @@
     bar.replaceChildren();
     bar.classList.add("in-bench");
     bar.classList.toggle("phone", phone);                           // a phone: one row, no language box
-    const home = el("button", { class: "home", type: "button", "aria-label": view.bar.home, onclick: () => ask("home") },
-                    el("img", { src: "icons/app.svg", alt: "", width: 18, height: 18 }), el("span", { class: "home-word" }, view.bar.home));
+    // the way to the cover: the site's symbol and name, one button named by what it shows (WCAG 2.5.3); on a phone an arrow back
+    const home = el("button", { class: "home", type: "button", "aria-label": phone ? view.bar.home : view.bar.app, onclick: () => ask("home") },
+                    phone ? icon("back") : [el("img", { src: "icons/app.svg", alt: "", width: 20, height: 20 }),
+                                            el("span", { class: "home-word" }, view.bar.app)]);
     setTip(home, view.bar.home_tip);
     bar.append(home);
     // on a phone the bench's number gives way (the cover numbers the benches; style.css hides it), its name stays whole
@@ -701,21 +728,23 @@
     });
     bar.append(pills);
     bar.append(el("div", { class: "bar-spring" }));
-    if (!phone) bar.append(shareButton());                        // a phone is already where the page is: its one row kept
     bar.append(soundButton(view));
-    bar.append(languageBox(view));
+    if (!phone) bar.append(languageBox(view), aboutButton());     // a phone's one row: these two stay on the cover
     if (inLanguage) refocus(bar.querySelector(".language"));
     fitBar();
   }
 
-  // A phone's bar inside a bench holds its one row: where it does not, it is tight (style.css: the bench's name a size
-  // smaller, the current pill without its mark, the step still named), then tighter; the bench's name is never cut.
+  // The bar inside a bench holds its one row, giving way in this order (style.css). A computer's: the site's name first,
+  // its symbol left alone (standard 1.0, V2), and only then the steps' names, for their short ones. A phone's: it is tight
+  // (the bench's name a size smaller, the current pill without its mark, the step still named), then tighter,
+  // and on the narrowest (320 px) tightest; the bench's name is never cut.
+  const BAR_GIVES = { desktop: ["mark-only", "steps-short"], phone: ["tight", "tighter", "tightest"] };
   function fitBar() {
     const bar = document.getElementById("bar");
-    bar.classList.remove("tight", "tighter");
-    if (!bar.classList.contains("phone") || !bar.classList.contains("in-bench")) return;
-    for (const step of ["tight", "tighter"]) {
-      if (bar.scrollWidth <= bar.clientWidth + 1) return;
+    bar.classList.remove(...BAR_GIVES.desktop, ...BAR_GIVES.phone);
+    if (bar.hidden) return;
+    for (const step of BAR_GIVES[bar.classList.contains("phone") ? "phone" : "desktop"]) {
+      if (bar.scrollWidth <= bar.clientWidth) return;
       bar.classList.add(step);
     }
   }
@@ -742,11 +771,8 @@
     const focused = document.activeElement;                          // an option chosen by the arrows: the focus stays on its switch
     const held = [".track-switch", ".mode-switch", ".language"].find((name) => focused && focused.closest && focused.closest(name));
     const [first, ...rest] = cover.title.split(" ");
-    const about = el("button", { class: "bar-icon about", type: "button", "aria-label": text("web.about"), "aria-haspopup": "dialog",
-                                 onclick: openAbout }, icon("about"));
-    setTip(about, text("web.about"));
     const head = el("header", { class: "cover-head" }, el("h1", { class: "cover-title" }, first, " ", el("span", {}, rest.join(" "))),
-                    el("div", { class: "cover-tools" }, soundButton(view), shareButton(), languageBox(view), about),
+                    el("div", { class: "cover-tools" }, soundButton(view), shareButton(), languageBox(view), aboutButton()),
                     el("p", { class: "lead" }, cover.lead));
     // the choices: the track at the left ("beta" in the name of a track of benches.BETA), Student | Teacher at the right
     const tracks = coverSwitch("track-switch", cover.track_label, cover.tracks, cover.track, (key) => ask("track", { track: key }));
@@ -838,13 +864,12 @@
 
   // About: what the site is, who made it, its version and what "beta" warns of; no way to any other site.
   function openAbout() {
-    const cover = page.view.cover;
+    const about = page.view.about;
     const dialog = document.getElementById("dialog");
-    const beta = cover.tracks.filter((track) => track.beta).map((track) => track.name).join(", ");
     const close = el("button", { class: "primary-small", type: "button", onclick: () => dialog.close() }, text("web.about.close"));
     const said = [[text("web.about.author"), text("web.about.name")], [text("web.about.version"), document.body.dataset.version],
-                  [beta, cover.beta_note]];
-    dialog.replaceChildren(el("h2", {}, cover.title), el("p", {}, text("web.about.what")),
+                  [about.beta, about.beta_note]];
+    dialog.replaceChildren(el("h2", {}, page.view.bar.app), el("p", {}, text("web.about.what")),
                            el("dl", { class: "about-list" }, said.flatMap(([term, value]) => [el("dt", {}, term), el("dd", {}, value)])),
                            el("div", { class: "dialog-row" }, close));
     dialog.showModal();
@@ -943,10 +968,13 @@
     }
     const bar = document.getElementById("bar");                     // a phone in landscape: the switch and "i" in the bar
     for (const old of bar.querySelectorAll(".bar-tools")) if (old !== page.nodes.barTools) old.remove();   // turned: no longer
-    const tail = bar.querySelector(".share") || bar.querySelector(".sound");   // the bar's right end: share, sound, language
+    const tail = bar.querySelector(".sound");                       // the bar's right end: sound, language, About
     if (page.nodes.barTools && page.nodes.barTools.parentNode !== bar) bar.insertBefore(page.nodes.barTools, tail);
     for (const old of bar.querySelectorAll(".busy-note")) if (old !== page.nodes.busy) old.remove();
-    if (page.layout === "desktop" && page.nodes.busy.parentNode !== bar) bar.insertBefore(page.nodes.busy, tail);
+    if (page.layout === "desktop" && page.nodes.busy.parentNode !== bar) {
+      bar.insertBefore(page.nodes.busy, tail);
+      fitBar();                                                     // its room is kept, seen or not
+    }
     if (meta && meta.width) {
       if (done && done.size) page.asked = done.size;
       drawFigure(meta, pixels);
@@ -3765,8 +3793,8 @@
     if (page.screen === "bench") fitSegments();                    // the column's or the dock's width may have changed
     if (page.screen === "bench") fitBand();
     if (page.screen === "bench") placeButton();                    // a short window's column: the button's room again
-    if (page.screen === "bench" && page.layout !== "desktop") {     // a phone's bar, tabs, sheet and scrollers' edges again
-      fitBar();
+    if (page.screen === "bench") fitBar();
+    if (page.screen === "bench" && page.layout !== "desktop") {     // a phone's tabs, sheet and scrollers' edges again
       fitTabs();
       sizeSheet();
       peekAll();
@@ -3989,25 +4017,28 @@
   });
 
   // ---------------------------------------------------------------- errors
+  // The page goes on: one plain sentence, and the technical text folded under "Details", as the loading screen's.
   function showError(details) {
     const toast = document.getElementById("toast");
     const close = el("button", { class: "quiet-button", type: "button", onclick: () => { toast.hidden = true; } }, text("web.error.close"));
-    toast.replaceChildren(el("strong", {}, text("web.error.title")), el("pre", {}, details), close);
+    toast.replaceChildren(el("div", { class: "toast-line" }, el("strong", {}, text("web.error.title")), close),
+                          el("details", { class: "details" }, el("summary", {}, text("web.error.details")), el("pre", {}, details)));
     toast.hidden = false;
     console.error(details);
   }
 
   // ---------------------------------------------------------------- the start
-  fetch("texts.json?v=" + BUILD).then((response) => response.json()).then((data) => {
-    catalogs = data;
+  {
     const kept = load();                                            // the address's language first, as boot does, then the one kept
     const asked = new URLSearchParams(location.search).get("lang");
     language = known(asked) ? asked : known(kept.language) ? kept.language : browserLanguage();
-    document.documentElement.lang = htmlLang(language);
+  }
+  document.documentElement.lang = htmlLang(language);
+  fetch("texts.json?v=" + BUILD).then((response) => {
+    if (!response.ok) throw new Error(response.status + " " + response.statusText);
+    return response.json();
+  }).then((data) => {
+    catalogs = data;
     start();
-  }, (error) => {
-    const box = document.getElementById("loading-error");               // no catalog yet: the error as it came
-    box.textContent = String(error);
-    box.hidden = false;
-  });
+  }, (error) => failed("texts.json: " + String(error)));            // said with the page's own few texts
 })();

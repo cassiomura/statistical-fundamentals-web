@@ -12,20 +12,20 @@
  * the sheet, the measures, shared), `.portrait` or `.compact` (landscape) for where they stand; its bar is
  * `.bar.in-bench.phone`; touch targets are 44 px: the phone's part, at the end, has its own sizes (app.js PHONE_*).
  */
-@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=07d705835e21") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=07d705835e21") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=07d705835e21") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=6de1200af27d") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=6de1200af27d") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=6de1200af27d") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the glyphs Selawik lacks (Greek, subscripts, the minus sign, arrows): DejaVu's, as the figure draws them, the
    subscripts lowered under the baseline (build.lower_subscripts); every address stamped ?v=BUILD by web/build.py, the
    preload of index.html the same address */
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=07d705835e21") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=07d705835e21") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=6de1200af27d") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=6de1200af27d") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the problem card's serif: matplotlib's own STIXGeneral (regular, italic, bold, bold italic), cut by web/build.py to the
    glyphs the problems of the benches write (build.serif_characters), its licence beside it (fonts/LICENSE_STIX.txt) */
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=07d705835e21") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=07d705835e21") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=07d705835e21") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=07d705835e21") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=6de1200af27d") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=6de1200af27d") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=6de1200af27d") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=6de1200af27d") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
 
 :root {
   --window: var(--theme-deep);
@@ -134,7 +134,8 @@ body.busy { cursor: progress; }
 .pass-mark .icon { width: 62%; height: 62%; }
 
 /* ------------------------------------------------------------------ the loading screen: the five stages, the overall share */
-.loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--surface); padding: 16px; }
+.loading { position: fixed; inset: 0; display: grid; place-items: center; place-items: safe center; background: var(--surface); padding: 16px;
+           overflow-y: auto; }
 .loading-card { width: min(420px, 100%); }
 .loading-mark { display: block; width: 56px; height: 56px; margin: 0 auto; background: url("icons/app.svg") center / contain no-repeat;
                 filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--shade) 60%, transparent)); }
@@ -155,24 +156,38 @@ body.busy { cursor: progress; }
 .loading-fill { height: 100%; width: 0; background: var(--accent); border-radius: var(--radius-round); }
 .loading-percent { min-width: 4ch; text-align: right; color: var(--accent); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
 .loading-note { color: var(--muted); font-size: var(--fs-small); text-align: center; margin: 14px 0 0; text-wrap: pretty; }
-.loading-error { color: var(--warning); margin-top: 16px; white-space: pre-wrap; text-align: left; }
-.loading-card > .quiet-button { display: flex; margin: 8px auto 0; }
+/* the laboratory did not load: the sentence in the place of the stages, "Try again", the technical text folded */
+.loading-card.failed > :is(.loading-title, .loading-steps, .loading-meter, .loading-stage, .loading-note) { display: none; }
+.loading-error { margin: 20px 0 0; font-size: var(--fs-large); line-height: 1.45; text-align: center; text-wrap: balance; }
+.loading-card > .primary-small { display: block; min-height: 44px; margin: 20px auto 0; }
+.loading-card > .details { margin-top: 16px; }
+.loading-card > .details > summary { width: fit-content; margin: 0 auto; }
+/* a technical text, folded (<details>) */
+.details > summary { padding: 12px 8px; border-radius: var(--radius-command); color: var(--muted); font-size: var(--fs-small); line-height: 20px;
+                     cursor: pointer; }
+.details > pre { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-caption); color: var(--muted); }
 
 /* ------------------------------------------------------------------ the application */
 .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 .screen { flex: 1; min-height: 0; display: flex; }
 
 /* ------------------------------------------------------------------ the bar: a hairline light and a shadow under it, no hard border */
-.bar { flex: none; display: flex; align-items: center; gap: 6px; min-height: var(--bar); padding: 4px 8px;
+.bar { flex: none; display: flex; align-items: center; gap: 6px; min-height: var(--bar); padding: 3px 8px;
        padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right));
        background: var(--window); border-bottom: 1px solid transparent; position: relative; z-index: 3;
        box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 5%, transparent), 0 10px 22px -14px color-mix(in srgb, var(--shade) 80%, transparent); }
-.bar-name { font-weight: 600; font-size: var(--fs-body); white-space: nowrap; padding: 0 8px 0 6px; }
+.bar-name { color: var(--muted); font-size: var(--fs-body); white-space: nowrap; padding: 0 8px 0 6px; }
 .bar > .pass-mark { margin: 0 6px 0 -2px; }
 .bar > .busy-note { margin-right: 6px; box-shadow: none; }      /* the desktop's busy note: in the bar, never over the figure */
 .bar-spring { flex: 1; min-width: 4px; }
-.home { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 10px; color: var(--muted);
-        background: transparent; border: none; border-radius: var(--radius-command); }
+/* the way to the cover: the site's symbol and its name (standard 1.0, V2); where the row does not hold it with the steps
+   named, the symbol alone (app.js fitBar: .mark-only), and only then the steps' short names (.steps-short) */
+.home { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; min-width: 40px; min-height: 40px;
+        padding: 4px 10px; color: var(--text); background: transparent; border: none; border-radius: var(--radius-command); }
+.home-word { font-weight: 600; white-space: nowrap; }
+.bar.mark-only .home-word { display: none; }
+.bar.steps-short .pill-name { display: none; }
+.bar.steps-short .pill-short { display: inline; }
 .bar-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; border: none; border-radius: var(--radius-command);
             background: transparent; color: var(--muted); }
 .bar-icon .icon { width: 18px; height: 18px; }
@@ -181,7 +196,7 @@ body.busy { cursor: progress; }
 .language.segmented { flex: none; }
 .language .segment { min-height: 30px; padding: 2px 11px; font-size: var(--fs-small); letter-spacing: 0.04em; }
 @media (hover: hover) {
-  .home:hover { color: var(--text); background: var(--hover); }
+  .home:hover { background: var(--hover); }
   .bar-icon:hover { color: var(--text); background: var(--hover); }
 }
 
@@ -245,7 +260,7 @@ body.busy { cursor: progress; }
 .danger-button { min-height: 40px; padding: 6px 18px; border: 1px solid var(--error); border-radius: var(--radius-command); background: transparent;
                  color: var(--error); font-weight: 600; }
 @media (hover: hover) {
-  .quiet-button:hover { color: var(--text); background: var(--hover); }
+  .quiet-button:hover, .details > summary:hover { color: var(--text); background: var(--hover); }
   .primary-small:hover { background: var(--accent-hover); }
   .danger-button:hover { background: color-mix(in srgb, var(--error) 14%, transparent); }
 }
@@ -699,7 +714,8 @@ body.busy .busy-note { opacity: 0.95; }
 .qr img, .qr canvas { border: 10px solid var(--text); border-radius: var(--radius-command); }
 .toast { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: 12px; max-height: 40vh; overflow: auto; padding: 12px 14px;
          background: var(--raised); border: 1px solid var(--warning); border-radius: var(--radius-card); box-shadow: var(--depth-float); }
-.toast pre { white-space: pre-wrap; font-size: var(--fs-caption); color: var(--muted); }
+.toast-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.toast-line > .quiet-button { flex: none; min-height: 44px; }
 
 /* ------------------------------------------------------------------ motion: only where the reader asked for none to be spared.
    A screen or a step that comes enters (app.js adds .enter on that change only, never on a redraw; in a bench on its
@@ -754,28 +770,23 @@ body.busy .busy-note { opacity: 0.95; }
 
 /* ================================================================== THE PHONE: its own sizes, 44 px targets (app.js PHONE_*) */
 /* ------------------------------------------------------------------ the bar on a phone (and a short or narrow window) */
-@media (max-width: 1180px) {
-  .pill-name { display: none; }
-  .pill-short { display: inline; }
-}
 @media (max-width: 860px) {
-  .home-word { display: none; }
   .pill { padding-right: 9px; }
   .connector { width: 12px; }
 }
-/* inside a bench, one row of 45 px (app.js PHONE_BAR): Home, the bench's name WHOLE and its check once passed (the bench's
+/* inside a bench, one row of 45 px (app.js PHONE_BAR; the 48 of a computer's would come out of the figure): the arrow back, the bench's name WHOLE and its check once passed (the bench's
    number gives way: the cover numbers the benches), the pills (the current one named, the others their mark, 32 px wide),
-   in landscape the panel switch and "i" (app.js: barTools), sound; no language box. Where the row still does
+   in landscape the panel switch and "i" (app.js: barTools), sound; the language and About are on the cover. Where the row still does
    not hold them, the bar is tight (app.js fitBar): the name a size smaller, the current pill without its mark; then
-   tighter: the name smaller still, the pills and the check closer */
+   tighter: the name smaller still, the pills and the check closer; then, at 320 px, tightest: the check over the name's
+   end, on no width of its own, and the marks closer */
 .bar.in-bench.phone { gap: 2px; min-height: 0; flex-wrap: nowrap;
                       padding: env(safe-area-inset-top) max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left)); }
-.bar.in-bench.phone .language { display: none; }
 .bar.in-bench.phone .bar-spring { flex: 1 1 0; min-width: 0; }
 .bar.in-bench.phone .home { flex: none; min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
-.bar.in-bench.phone .home-word { display: none; }
 .bar.in-bench.phone .bar-icon { flex: none; width: 44px; height: 44px; }
-.bar.in-bench.phone .bench-name { flex: none; min-width: 0; display: flex; align-items: center; padding: 0 2px; font-size: 14.5px;
+.bar.in-bench.phone .bench-name { flex: none; min-width: 0; display: flex; align-items: center; padding: 0 2px; color: var(--text);
+                                  font-size: 14.5px; font-weight: 600;
                                   line-height: 1.2; white-space: nowrap; }
 .bar.in-bench.phone .bench-number { display: none; }
 .bar.in-bench.phone > .pass-mark { width: 16px; height: 16px; margin: 0 2px; }
@@ -792,6 +803,10 @@ body.busy .busy-note { opacity: 0.95; }
 .bar.in-bench.phone.tighter .bench-name { font-size: 12px; padding: 0; }
 .bar.in-bench.phone.tighter .pill.current { padding: 4px 6px; }
 .bar.in-bench.phone.tighter > .pass-mark { margin: 0; }
+.bar.in-bench.phone.tightest { gap: 0; }
+.bar.in-bench.phone.tightest > .pass-mark { align-self: flex-start; width: 13px; height: 13px; margin: 2px 0 0 -13px; }
+.bar.in-bench.phone.tightest .pills { gap: 2px; }
+.bar.in-bench.phone.tightest .pill:not(.current) { width: 25px; }
 .bar-tools { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; margin: 0 2px; }
 .bar-tools .panel-switch { flex: 0 1 auto; min-width: 0; margin: 0; padding: 0; display: flex; overflow-x: auto; scrollbar-width: none;
                            scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }

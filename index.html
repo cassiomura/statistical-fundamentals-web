@@ -13,13 +13,13 @@
 <meta name="color-scheme" content="dark">
 <title>Statistical Fundamentals</title>
 <link rel="icon" href="icons/app.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/selawk.woff2?v=07d705835e21" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="theme.css?v=07d705835e21">
-<link rel="stylesheet" href="style.css?v=07d705835e21">
+<link rel="preload" href="fonts/selawk.woff2?v=6de1200af27d" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="theme.css?v=6de1200af27d">
+<link rel="stylesheet" href="style.css?v=6de1200af27d">
 </head>
-<body data-build="07d705835e21" data-pyodide="https://cdn.jsdelivr.net/pyodide/v0.29.5/full/" data-version="5.0.0">
+<body data-build="6de1200af27d" data-pyodide="https://cdn.jsdelivr.net/pyodide/v0.29.5/full/" data-version="5.0.0" data-texts="{&quot;en&quot;:{&quot;web.loading.failed&quot;:&quot;The laboratory could not be loaded. Check your internet connection and try again.&quot;,&quot;web.loading.retry&quot;:&quot;Try again&quot;,&quot;web.error.details&quot;:&quot;Details&quot;},&quot;pt_BR&quot;:{&quot;web.loading.failed&quot;:&quot;Não foi possível carregar o laboratório. Confira a internet e tente de novo.&quot;,&quot;web.loading.retry&quot;:&quot;Tentar de novo&quot;,&quot;web.error.details&quot;:&quot;Detalhes&quot;},&quot;es&quot;:{&quot;web.loading.failed&quot;:&quot;No se pudo cargar el laboratorio. Revisa la conexión a internet e inténtalo de nuevo.&quot;,&quot;web.loading.retry&quot;:&quot;Reintentar&quot;,&quot;web.error.details&quot;:&quot;Detalles&quot;}}">
 <div id="loading" class="loading">
-  <div class="loading-card">
+  <div class="loading-card" id="loading-card">
     <span class="loading-mark" aria-hidden="true"></span>
     <h1 class="loading-title" id="loading-title"></h1>
     <ol class="loading-steps" id="loading-steps" aria-hidden="true"></ol>
@@ -30,7 +30,8 @@
     <p class="loading-stage visually-hidden" id="loading-stage" role="status" aria-live="polite"></p>
     <p class="loading-note" id="loading-note"></p>
     <p class="loading-error" id="loading-error" role="alert" hidden></p>
-    <button class="quiet-button" id="loading-retry" type="button" hidden></button>
+    <button class="primary-small" id="loading-retry" type="button" hidden></button>
+    <details class="details" id="loading-details" hidden><summary></summary><pre></pre></details>
   </div>
 </div>
 <div id="app" class="app" hidden>
@@ -40,6 +41,6 @@
 <div id="tip" class="tip" role="tooltip" hidden></div>
 <div id="toast" class="toast" role="alert" hidden></div>
 <dialog id="dialog" class="dialog"></dialog>
-<script src="app.js?v=07d705835e21"></script>
+<script src="app.js?v=6de1200af27d"></script>
 </body>
 </html>
