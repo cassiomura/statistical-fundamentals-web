@@ -3,16 +3,15 @@
  * web/bridge.py in Pyodide) and sends it what the reader does; it computes nothing of the study itself. "The window"
  * and every name under gui/ point to the desktop window of the tag v4.0.0, where a behaviour came from (it left in 5.0.0).
  *
- *   the cover     the benches of a track on one thread, the Student | Teacher switch and under it the list of tracks
- *                 (every track of benches.TRACKS, a row each: a beta track's tag "beta" after its name, a square per
- *                 bench by its standing and the count passed; op "track", remembered by the bridge's persist), the
- *                 line of the benches passed of every track, the bar (share: the site's QR code,
- *                 also in a bench's bar on the desktop; sound, language);
- *                 in a desktop's window placed by gui/cover.py's numbers (arrangeCover, its page's air tightened where
- *                 the cards would not hold the first screen: PAGE_TIGHT), larger past full HD; a passed card's check
- *                 after its name, the bench's facts under it (inputs, objectives, constraints); the title's column in
- *                 its own order, on purpose: the version's mark, title, lead, then the switch (a visitor
- *                 reads what it is before choosing a mode)
+ *   the cover     (the owner's 2026-12-24) no bar: the site's name in two weights, one sentence, and at the right the
+ *                 sound, the site's QR code (a computer's alone), the language and About; one line of choices, the track
+ *                 (every track of benches.TRACKS, a beta one's "beta" in its name; op "track", remembered by the bridge's
+ *                 persist) and Student | Teacher; one panel per bench of the track, its concept and one line, the whole
+ *                 panel opening it: with the bench's own drawing where it has a formula, or, on a track of one part (FEA,
+ *                 CFD, EMAG), under a wide panel that opens nothing, with the part drawn once, its name and what "beta"
+ *                 warns of; the panel of the next step wears a filled arrow, a bench passed its check, a locked one a
+ *                 padlock (a press says why in its line); at the foot the rights and, once a student passed a bench, the
+ *                 count and "Start again". The version is in About
  *   a bench       the bar (Home, the bench's name and its check once passed, the pills of its steps), the column of the
  *                 step's controls and its blocks, the figure (drawn by the lab in Python, as RGBA pixels)
  *
@@ -20,6 +19,10 @@
  * resized) replaces the one of its kind still waiting: the latest wins, so dragging on a phone stays usable. Each
  * answer is the whole view, which the page draws: the column is built once per step and language and then updated in
  * place (a slider being dragged, a field being typed in are never rebuilt under the hand).
+ *
+ * The browser's Back and Forward: a bench is ONE entry of the browser's history over the cover's (sameEntry), whatever
+ * the steps and the benches gone through in it, so that Back in a bench is Home, never the way out of the site with the
+ * study (the studies live in the worker, which dies with the page), and Forward opens the bench again as it was left.
  *
  * Three arrangements: the desktop's workbench, columned as the window (gui/lab_views.LabView: the column at the left, its
  * title, the card's slot sized per bench, the rule, the controls, the step's BLOCKS between the controls and the foot
@@ -71,12 +74,6 @@
   const TIP_GRACE = 300;                 // milliseconds the tooltip shown waits for the pointer crossing towards it
   const MOST_RATIO = 2;                  // bridge.MOST_RATIO: a denser screen is drawn at 2 and scaled by the browser
   const COLUMN = 312, STAGE_INSETS = [20, 10, 20, 0], STAGE_GAP = 4;   // gui/lab_views
-  const COVER = {                        // gui/cover.py: the cover in a desktop's window (arrangeCover)
-    column: 1240, path: 860, ledeShare: 0.30, ledeLeast: 320, ledeMost: 400, gap: 56, rail: 64, pad: 22, padY: 11,
-    arrow: 24, cardGap: 14, rowUsual: 150, rowMost: 380, typeMost: 1.25, pictureShare: 0.30, pictureMost: 205,
-    pictureTall: 0.45, textLeast: 280,
-    screen: [1920, 1080], scaleMost: 1.4,  // a larger screen sees the cover of a full-HD one enlarged (zoom), up to scaleMost
-  };
   // a phone (style.css's heights): the bar, the switch's row, the strip, the foot's row (its line, when it says
   // something, is the dock's room), as they come; the stage's padding
   const PHONE_BAR = 45, PHONE_ROW = 44, PHONE_STRIP = 40, PHONE_FOOT = 53, PHONE_GUTTER = 12, LANDSCAPE_PAD = [6, 12];
@@ -95,9 +92,7 @@
                                          // while the dock keeps DOCK_FLOOR (portrait) or the figure still fits (landscape)
   const SETTLE_MS = 220;                 // a phone's screen resized: the figure is asked for once it settles
   const LONG_PRESS = 500;                // milliseconds a touch rests before the tooltip of what it presses shows
-  const COVER_TIGHT = 12;                // gui/cover.PAGE_TIGHT: the page's air above and below where the cards would not hold
-  const SMALL_DOT = 1.5 * 3.0 / 4.4;     // gui/cover's SMALL_DOT of DOT: a design of many in a small picture (Mark.small)
-  const HATCH_INK = 0.5;                 // gui/cover.HATCH_INK: of its colour a limit's cross-hatch shows
+  const LIMIT_STROKE = 1.8;              // pixels: style.css's stroke of a limit on the cover, which its dash is counted in
   const BAND_BELOW = 2;                  // gui/lab_views.BAND_BELOW: from the view's band to the figure
   const BAND_MARKS = { across: "axis_across", up: "axis_up" };     // gui/lab_views.BAND_MARKS: the mark before an axis's options
   const BAND_CHIP = "recenter";          // gui/lab_views.BAND_CHIP: the chip that puts the slice back
@@ -351,6 +346,34 @@
     pump();
   }
 
+  // ---------------------------------------------------------------- the browser's Back and Forward
+  // The history follows the screen drawn (apply): the first bench opened from the cover pushes an entry that names it,
+  // the next bench takes that entry's place, and the cover come by Home (or by a page loaded again in a bench: a new
+  // worker, on the cover) goes back over it. An answer drawn while the way to another screen still waits in the queue
+  // says nothing of where the reader is going: the last of them settles it.
+  const GOING = ["home", "open", "onward"];
+  const entry = () => (history.state && history.state.bench) || "";
+  function sameEntry(view) {
+    if (pending.some((item) => GOING.includes(item.op))) return;
+    const shown = view.screen === "bench" ? view.bench.key : "";
+    if (shown === entry()) return;
+    if (shown && !entry()) history.pushState({ bench: shown }, "");
+    else if (shown || history.length === 1) history.replaceState(shown ? { bench: shown } : null, "");
+    else history.back();                                            // its popstate finds the cover already shown
+  }
+
+  window.addEventListener("popstate", () => {
+    if (!page.view) return;                                         // still loading: the first answer settles it
+    const asked = entry(), shown = page.view.screen === "bench" ? page.view.bench.key : "";
+    if (asked === shown && !pending.length && !flight) return;
+    const dialog = document.getElementById("dialog");
+    if (dialog.open) dialog.close();
+    const field = document.activeElement;
+    if (field && field.matches("input")) field.blur();              // a number half typed is committed, as a press on Home does
+    if (asked) ask("open", { bench: asked });                       // one locked by now is refused: the cover's answer goes back
+    else if (shown) ask("home");
+  });
+
   // ---------------------------------------------------------------- the loading screen
   // The five stages as a list (those done ticked, the current one marked) over the bar of the whole, its share written
   // beside it: the same fraction the worker sends sets the bar and the number. The stage is also said (a hidden live line).
@@ -427,14 +450,13 @@
     help: null,                          // the help animations' window open: its clips, the one on screen, its time
   };
 
-  // A screen or a step that comes enters (style.css: .enter, .first; the motion the reader allows): the class is put on
+  // A screen or a step that comes enters (style.css: .enter; the motion the reader allows): the class is put on
   // that change only, never on a redraw, and taken off when its animation ends; the figure is put on the screen's pixel
   // grid again then (snap measured it while it moved).
   function enter(node, kind) {
     node.classList.add(kind);
     node.addEventListener("animationend", function ended(event) {
-      if (event.target !== node && kind !== "first") return;
-      if (kind === "first" && !(event.target === node || event.target === node.querySelector(".journey-stop:last-child"))) return;
+      if (event.target !== node) return;
       node.classList.remove(kind);
       node.removeEventListener("animationend", ended);
       const canvas = page.nodes.canvas;
@@ -566,6 +588,7 @@
   function apply(view, meta, pixels, done, blockPixels) {
     if (view.error) showError(view.error);
     page.view = view;
+    sameEntry(view);
     if (view.persist) save(view.persist);
     if (language !== view.language) {
       language = view.language;
@@ -584,7 +607,7 @@
     }
   }
 
-  // ---------------------------------------------------------------- the bar
+  // ---------------------------------------------------------------- the bar (a bench's; the cover has none, its header holds the same buttons)
   // The language: a segmented switch of three options (PT | EN | ES, the catalogs' short names: Portuguese first, the
   // owner's order, LANGUAGES, whatever order the bridge lists them in), a radio group named by "language", each option named by what it
   // shows, then the language's full name in that language ("PT, Português (Brasil)": WCAG 2.5.3), the full name its tooltip.
@@ -606,8 +629,8 @@
     return box;
   }
 
-  // The QR code of the site (openShare): a small icon button at the bar's right end, beside the sound and the language,
-  // on the cover and in a bench on the desktop (as Crank Fundamentals' site has it).
+  // The QR code of the site (openShare): a small icon button beside the sound and the language, in the cover's header and
+  // in a bench's bar on a computer.
   function shareButton() {
     const share = el("button", { class: "bar-icon share", type: "button", "aria-label": text("web.share"), "aria-haspopup": "dialog",
                                  onclick: openShare }, icon("qr"));
@@ -618,61 +641,67 @@
   function soundButton(view) {
     const label = sound.enabled ? view.bar.sound_off : view.bar.sound_on;
     const button = el("button", { class: "bar-icon sound", type: "button", "aria-label": label, "aria-pressed": String(sound.enabled),
-                                  onclick: () => { sound.toggle(); drawBar(page.view); } },
+                                  onclick: () => { sound.toggle(); redrawSound(); } },
                       icon(sound.enabled ? "sound_on" : "sound_off"));
     setTip(button, label);
     return button;
+  }
+
+  function redrawSound() {                                           // where the button stands: the bar, or the cover's header
+    const old = document.querySelector("#screen .sound");
+    if (!old) return drawBar(page.view);
+    const fresh = soundButton(page.view), focused = document.activeElement === old;
+    old.replaceWith(fresh);
+    if (focused) fresh.focus();
   }
 
   // The bar, drawn again only when what it shows changed (a slider dragged leaves it, and the panel switch a phone in
   // landscape keeps in it, alone).
   function drawBar(view) {
     const bar = document.getElementById("bar");
-    const phone = view.screen !== "cover" && arrangementOf() !== "desktop";
-    const bench = view.bench && { name: view.bench.name, passed: WIRE.passed(view.bench), text: WIRE.passedText(view.bench), pills: view.bench.pills };
-    const signature = JSON.stringify([view.screen, view.language, view.languages, view.bar, bench, sound.enabled, phone]);
+    bar.hidden = view.screen === "cover";
+    if (bar.hidden) {
+      bar.replaceChildren();
+      return;
+    }
+    const phone = arrangementOf() !== "desktop";
+    const bench = view.bench;
+    const signature = JSON.stringify([view.language, view.languages, view.bar, bench.name, WIRE.passed(bench), WIRE.passedText(bench), bench.pills,
+                                      sound.enabled, phone]);
     if (signature === page.barSignature && bar.childElementCount) return;
     page.barSignature = signature;
     const focused = document.activeElement;                          // an option of the language chosen by the arrows: the
     const inLanguage = focused && bar.contains(focused) && !!focused.closest(".language");   // focus stays in the switch
     bar.replaceChildren();
-    bar.classList.toggle("in-bench", view.screen !== "cover");      // a phone inside a bench: one row, no language box
-    bar.classList.toggle("phone", phone);
-    if (view.screen === "cover") {
-      bar.append(el("div", { class: "brand" }, el("img", { src: "icons/app.svg", alt: "", width: 20, height: 20 }),
-                    el("span", { class: "bar-name" }, view.bar.app)));
-      bar.append(el("div", { class: "bar-spring" }));
-      bar.append(shareButton());
-    } else {
-      const bench = view.bench;
-      const home = el("button", { class: "home", type: "button", "aria-label": view.bar.home, onclick: () => ask("home") },
-                      el("img", { src: "icons/app.svg", alt: "", width: 18, height: 18 }), el("span", { class: "home-word" }, view.bar.home));
-      setTip(home, view.bar.home_tip);
-      bar.append(home);
-      // on a phone the bench's number gives way (the cover numbers the benches; style.css hides it), its name stays whole
-      const [, number, called] = phone ? /^(\S+)\s+(.*)$/.exec(bench.name) || [null, "", bench.name] : [null, "", bench.name];
-      const name = el("span", { class: "bar-name bench-name", "aria-label": bench.name },
-                      number ? el("span", { class: "bench-number", "aria-hidden": "true" }, number + " ") : null,
-                      el("span", { class: "bench-title" }, called));
-      bar.append(name);
-      if (WIRE.passed(bench)) bar.append(passMark(WIRE.passedText(bench)));   // step_bar.PassMark: beside the bench's name
-      bar.append(el("div", { class: "bar-spring" }));
-      const pills = el("nav", { class: "pills", "aria-label": view.bar.steps });
-      bench.pills.forEach((pill, index) => {
-        if (index) pills.append(el("span", { class: "connector" + (bench.pills[index - 1].state === "done" ? " lit" : ""), "aria-hidden": "true" }));
-        const locked = pill.state === "locked";
-        const button = el("button", { class: "pill " + pill.state, type: "button", "aria-current": pill.state === "current" ? "step" : null,
-                                      "aria-disabled": locked ? "true" : null, "aria-label": pill.tip.split("\n")[0],
-                                      onclick: () => { if (!locked) ask("step", { index }); else showTipOf(button); } },
-                          el("span", { class: "pill-mark" }, pill.state === "done" ? icon("check") : locked ? icon("padlock", "small") : String(index + 1)),
-                          el("span", { class: "pill-name" }, pill.name), el("span", { class: "pill-short" }, pill.short));
-        setTip(button, pill.tip);
-        pills.append(button);
-      });
-      bar.append(pills);
-      bar.append(el("div", { class: "bar-spring" }));
-      if (!phone) bar.append(shareButton());                        // a phone is already where the page is: its one row kept
-    }
+    bar.classList.add("in-bench");
+    bar.classList.toggle("phone", phone);                           // a phone: one row, no language box
+    const home = el("button", { class: "home", type: "button", "aria-label": view.bar.home, onclick: () => ask("home") },
+                    el("img", { src: "icons/app.svg", alt: "", width: 18, height: 18 }), el("span", { class: "home-word" }, view.bar.home));
+    setTip(home, view.bar.home_tip);
+    bar.append(home);
+    // on a phone the bench's number gives way (the cover numbers the benches; style.css hides it), its name stays whole
+    const [, number, called] = phone ? /^(\S+)\s+(.*)$/.exec(bench.name) || [null, "", bench.name] : [null, "", bench.name];
+    const name = el("span", { class: "bar-name bench-name", "aria-label": bench.name },
+                    number ? el("span", { class: "bench-number", "aria-hidden": "true" }, number + " ") : null,
+                    el("span", { class: "bench-title" }, called));
+    bar.append(name);
+    if (WIRE.passed(bench)) bar.append(passMark(WIRE.passedText(bench)));   // step_bar.PassMark: beside the bench's name
+    bar.append(el("div", { class: "bar-spring" }));
+    const pills = el("nav", { class: "pills", "aria-label": view.bar.steps });
+    bench.pills.forEach((pill, index) => {
+      if (index) pills.append(el("span", { class: "connector" + (bench.pills[index - 1].state === "done" ? " lit" : ""), "aria-hidden": "true" }));
+      const locked = pill.state === "locked";
+      const button = el("button", { class: "pill " + pill.state, type: "button", "aria-current": pill.state === "current" ? "step" : null,
+                                    "aria-disabled": locked ? "true" : null, "aria-label": pill.tip.split("\n")[0],
+                                    onclick: () => { if (!locked) ask("step", { index }); else showTipOf(button); } },
+                        el("span", { class: "pill-mark" }, pill.state === "done" ? icon("check") : locked ? icon("padlock", "small") : String(index + 1)),
+                        el("span", { class: "pill-name" }, pill.name), el("span", { class: "pill-short" }, pill.short));
+      setTip(button, pill.tip);
+      pills.append(button);
+    });
+    bar.append(pills);
+    bar.append(el("div", { class: "bar-spring" }));
+    if (!phone) bar.append(shareButton());                        // a phone is already where the page is: its one row kept
     bar.append(soundButton(view));
     bar.append(languageBox(view));
     if (inLanguage) refocus(bar.querySelector(".language"));
@@ -700,9 +729,9 @@
   }
 
   // ---------------------------------------------------------------- the cover
+  // What stands on it is said at the top of this file; every text, order, lock and drawing is the bridge's (cover_view).
   function drawCover(view) {
     const screen = document.getElementById("screen");
-    const entering = page.screen !== "cover";                       // a screen change: never a cover answered again
     page.screen = "cover";
     page.entered = null;
     page.signature = null;
@@ -711,260 +740,115 @@
     stopHelp();                                                      // the help animations' too, their frames stopped
     const cover = view.cover;
     const focused = document.activeElement;                          // an option chosen by the arrows: the focus stays on its switch
-    const inSwitch = focused && focused.closest ? (focused.closest(".mode-switch") ? "mode" : focused.closest(".track-list") ? "track" : "") : "";
-    const switcher = el("div", { class: "segmented mode-switch", role: "radiogroup", "aria-label": cover.mode_label });
-    for (const mode of cover.modes) {                                // each option its icon beside its name (gui/cover.SWITCH_ICONS)
-      switcher.append(el("button", { class: "segment" + (mode.key === view.mode ? " checked" : ""), type: "button", role: "radio",
-                                     "aria-checked": String(mode.key === view.mode), "data-mode": mode.key,
-                                     onclick: () => { if (mode.key !== page.view.mode) ask("mode", { mode: mode.key }); } },
-                         mode.icon ? icon(mode.icon, "mark") : null, segmentName(mode.name)));
+    const held = [".track-switch", ".mode-switch", ".language"].find((name) => focused && focused.closest && focused.closest(name));
+    const [first, ...rest] = cover.title.split(" ");
+    const about = el("button", { class: "bar-icon about", type: "button", "aria-label": text("web.about"), "aria-haspopup": "dialog",
+                                 onclick: openAbout }, icon("about"));
+    setTip(about, text("web.about"));
+    const head = el("header", { class: "cover-head" }, el("h1", { class: "cover-title" }, first, " ", el("span", {}, rest.join(" "))),
+                    el("div", { class: "cover-tools" }, soundButton(view), shareButton(), languageBox(view), about),
+                    el("p", { class: "lead" }, cover.lead));
+    // the choices: the track at the left ("beta" in the name of a track of benches.BETA), Student | Teacher at the right
+    const tracks = coverSwitch("track-switch", cover.track_label, cover.tracks, cover.track, (key) => ask("track", { track: key }));
+    const modes = coverSwitch("mode-switch", cover.mode_label, cover.modes, view.mode, (key) => ask("mode", { mode: key }));
+    setTip(modes, cover.mode_line);                                  // what the mode means
+    const panels = el("ul", { class: "panels" + (cover.part ? " short" : "") }, cover.part ? partPanel(cover.part) : null,
+                      cover.cards.map(coverPanel));
+    const foot = el("footer", { class: "cover-foot" }, el("span", {}, cover.rights));
+    if (cover.progress) {                                            // once a student passed a bench: the count and the way to start again
+      const restart = el("button", { class: "quiet-button restart", type: "button", onclick: confirmRestart }, cover.restart_texts.command);
+      setTip(restart, cover.restart_texts.tip);
+      foot.append(el("span", { class: "cover-count" }, cover.progress, restart));
     }
-    rove(switcher);
-    setTip(switcher, cover.mode_line);                               // what the mode means: its tooltip, no grey line (D5)
-    // the list of tracks under the mode (gui/cover.TrackList, the owner's letter A of 2026-12-13): every track of
-    // benches.TRACKS in its order, one row each on the mode's recessed track, the chosen row its raised thumb; a row its
-    // icon, its name, a track of benches.BETA its quiet tag "beta" after it (unread: its accessible name says "FEA, beta"),
-    // then a small square per bench of the track in its order (benches.standing: passed filled green, started an accent
-    // outline with a core, open a muted outline, locked its corners alone, dimmer) and its count "n/4"; its description
-    // says the count in words ("Mathematics, 2 of 4 benches complete") before what the track holds
-    const all = cover.tracks || [];
-    const tracks = el("div", { class: "segmented track-list", role: "radiogroup", "aria-label": cover.track_label });
-    for (const track of all) {
-      const squares = el("span", { class: "track-squares", "aria-hidden": "true" });
-      for (const said of track.standings || []) squares.append(el("span", { class: "track-square " + said }));
-      const option = el("button", { class: "segment track-row" + (track.key === cover.track ? " checked" : ""), type: "button", role: "radio",
-                                    "aria-checked": String(track.key === cover.track), "data-track": track.key,
-                                    "aria-label": track.beta ? track.label : null,
-                                    onclick: () => { if (track.key !== page.view.cover.track) ask("track", { track: track.key }); } },
-                        track.icon ? icon(track.icon, "mark") : null, segmentName(track.name),
-                        track.beta ? el("span", { class: "track-tag", "aria-hidden": "true" }, track.beta) : null,
-                        squares, el("span", { class: "track-count", "aria-hidden": "true" }, track.count || ""));
-      setTip(option, track.tip);
-      if (track.described) option.setAttribute("aria-description", track.described + ". " + track.tip + (track.beta ? ". " + cover.beta_note : ""));
-      tracks.append(option);
-    }
-    rove(tracks);
-    // the labels over the two (unread: each group's accessible name says it) and the line of the benches passed of every
-    // track, a student's only (gui/cover.CoverView.set_game: hidden to a teacher, its room kept, so that a change of mode
-    // moves nothing)
-    const modeLabel = el("p", { class: "cover-label", "aria-hidden": "true" }, cover.mode_label);
-    const trackLabel = el("p", { class: "cover-label", "aria-hidden": "true" }, cover.track_label);
-    // what "beta" warns of (the owner's 2026-12-23), over the list on every track and to both modes: the tag again, then
-    // its sentence, read on the screen and never in a tooltip alone; always there, so that a choice of track moves nothing,
-    // and over the list, not under it, where the tooltip of the last track under the pointer would cover it
-    const betaNote = el("p", { class: "beta-note" }, el("span", { class: "track-tag" }, cover.beta), " ", cover.beta_note);
-    const total = el("p", { class: "cover-total", style: view.mode === "student" ? null : "visibility:hidden" }, cover.total || "");
-    const restart = el("button", { class: "quiet-button restart", type: "button", onclick: confirmRestart,
-                                   style: cover.restart ? null : "visibility:hidden" }, cover.restart_texts.command);
-    setTip(restart, cover.restart_texts.tip);
-    // the version's mark over the title: a label, not a control; the version as the build computed it, never typed in a text
-    const edition = el("p", { class: "edition" }, el("span", { class: "edition-name" }, cover.edition), " ",
-                       el("span", { class: "edition-version" }, cover.version || document.body.dataset.version));
-    const lede = el("section", { class: "lede" }, edition, el("h1", { class: "cover-title" }, cover.title),
-                    el("p", { class: "lead" }, cover.lead), modeLabel, switcher, trackLabel, betaNote, tracks, total, restart);
-    const journey = el("ol", { class: "journey" });
-    cover.cards.forEach((card) => journey.append(coverCard(card)));
-    const body = el("div", { class: "cover" }, el("div", { class: "cover-inner" }, lede, journey));
-    if (entering) enter(body, page.coverShown ? "enter" : "first");   // shown again, it enters; first shown, its cards one by one
+    // its one motion: the answers drawn once, the first time the page shows them (style.css: .first)
+    const body = el("div", { class: "cover" + (page.coverShown ? "" : " first") },
+                    el("div", { class: "cover-inner" }, head, el("div", { class: "cover-choices" }, tracks, modes), panels, foot));
     page.coverShown = true;
     screen.replaceChildren(body);
-    page.nodes = { cover: body, lede, journey };
-    arrangeCover();
-    if (window.ResizeObserver) {                                    // shown (the loading screen gone), resized, its fonts come
-      if (!coverObserver) coverObserver = new ResizeObserver(() => {
-        cancelAnimationFrame(coverFrame);
-        coverFrame = requestAnimationFrame(arrangeCover);
-      });
-      coverObserver.disconnect();
-      coverObserver.observe(body);
-    }
-    // The title's block is placed from text heights measured now, maybe in a fallback face: again once the web faces
-    // have come (the observer sees the cover's box, not its texts' heights).
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => { if (page.nodes.cover === body) arrangeCover(); });
-      if (!coverFonts) {                                            // a face that comes later (a glyph first shown now)
-        coverFonts = true;
-        document.fonts.addEventListener("loadingdone", () => { if (page.screen === "cover") arrangeCover(); });
-      }
-    }
-    const last = journey.querySelector(`[data-bench="${cover.last}"]`);
-    if (inSwitch) refocus(inSwitch === "track" ? tracks : switcher);
+    page.nodes = { cover: body };
+    const last = panels.querySelector(`[data-bench="${cover.last}"]`);
+    if (held) refocus(body.querySelector(held));
     else if (last && document.activeElement === document.body) last.focus({ preventScroll: true });
   }
 
-  // The cover composed for the screen it is on, as the desktop's (gui/cover.CoverView.arrange): in a desktop's window the
-  // title's column beside the journey, the two within COVER.column, centred; the track's cards share the height of the first
-  // screen, from their usual row up to the one that holds the largest square picture (COVER.rowMost), and a taller card has
-  // a larger picture and larger texts; the cards in the middle of the screen, the title a little above theirs. On a phone
-  // (or a short or narrow window) the cover keeps style.css's own arrangement.
-  let coverObserver = null, coverFrame = 0, coverFonts = false;
-  function arrangeCover(tighten) {
-    const nodes = page.nodes, cover = nodes.cover;
-    if (!cover || !cover.isConnected || !cover.clientWidth) return;   // not on screen yet: its observer calls again
-    const props = ["--lede", "--path", "--row", "--picture", "--type", "--lede-top"];
-    const inner = cover.firstElementChild;
-    if (arrangementOf() !== "desktop") {
-      cover.classList.remove("arranged", "tight");
-      for (const prop of props) cover.style.removeProperty(prop);
-      inner.style.zoom = "";
-      matchSwitches(nodes.lede, false);
-      calmTracks(nodes.journey);
-      return;
+  function coverSwitch(name, label, options, chosen, choose) {
+    const box = el("div", { class: "segmented " + name, role: "radiogroup", "aria-label": label });
+    for (const item of options) {
+      const option = el("button", { class: "segment" + (item.key === chosen ? " checked" : ""), type: "button", role: "radio",
+                                    "aria-checked": String(item.key === chosen), "data-key": item.key, "aria-label": item.label || null,
+                                    onclick: () => { if (item.key !== chosen) choose(item.key); } },
+                        segmentName(item.name), item.beta ? el("small", { "aria-hidden": "true" }, item.beta) : null);
+      if (item.tip) setTip(option, item.tip);
+      box.append(option);
     }
-    cover.classList.add("arranged");                                 // its page's air (style.css), tightened below if need be
-    cover.classList.remove("tight");
-    let style = getComputedStyle(cover);
-    const outerWidth = cover.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    let outerHeight = cover.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-    const scale = Math.min(Math.max(Math.min(window.innerWidth / COVER.screen[0], window.innerHeight / COVER.screen[1]), 1), COVER.scaleMost);
-    inner.style.zoom = "";                                          // the switches measured unzoomed: as wide as the wider
-    matchSwitches(nodes.lede, true);
-    inner.style.zoom = scale > 1 ? scale.toFixed(4) : "";           // a screen larger than a full-HD one: the whole composition larger
-    const count = nodes.journey.children.length || 1;
-    // where even the cards at their usual row (or as their texts lay out: tighten) would not hold the first screen (four
-    // cards at 1280 x 720), the page's air above and below gives way first (gui/cover.PAGE_TIGHT), before the page scrolls
-    if ((tighten === true || count * COVER.rowUsual + (count - 1) * COVER.cardGap > outerHeight / scale) && parseFloat(style.paddingTop) > COVER_TIGHT) {
-      cover.classList.add("tight");
-      style = getComputedStyle(cover);
-      outerHeight = cover.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-    }
-    const available = outerWidth / scale, screen = outerHeight / scale;
-    const width = Math.min(available, COVER.column);
-    const lede = Math.min(Math.max(COVER.ledeShare * width, COVER.ledeLeast), COVER.ledeMost);
-    const path = Math.min(width - lede - COVER.gap, COVER.path);
-    const card = path - COVER.rail;
-    const usual = Math.min(COVER.pictureShare * card, COVER.pictureMost);
-    const tall = (height) => Math.max(usual, Math.min(height - 2 * COVER.pad, COVER.pictureTall * card,
-                                                      card - 3 * COVER.pad - COVER.arrow - COVER.textLeast));
-    const tallest = Math.min(2 * COVER.pad + tall(COVER.rowMost), COVER.rowMost);
-    const row = Math.floor(Math.max(Math.min((screen - (count - 1) * COVER.cardGap) / count, tallest), COVER.rowUsual));
-    const larger = 1 + (COVER.typeMost - 1) * Math.min(Math.max((row - COVER.rowUsual) / (COVER.rowMost - COVER.rowUsual), 0), 1);
-    cover.style.setProperty("--lede", Math.round(lede) + "px");
-    cover.style.setProperty("--path", Math.round(path) + "px");
-    cover.style.setProperty("--row", row + "px");
-    cover.style.setProperty("--picture", Math.round(Math.min(tall(row), row - 2 * COVER.padY)) + "px");
-    cover.style.setProperty("--type", larger.toFixed(3));
-    calmTracks(nodes.journey);                                      // at the track's size now set
-    const shown = (node) => node.getBoundingClientRect().height / scale;      // layout pixels inside the zoom
-    const block = shown(nodes.lede) - (parseFloat(getComputedStyle(nodes.lede).paddingTop) || 0);
-    const cards = shown(nodes.journey);                             // as tall as the cards' texts need, at least `row` each
-    const beside = Math.max(screen - cards, 0) / 2 + 0.4 * (cards - block);
-    cover.style.setProperty("--lede-top", Math.round(Math.min(Math.max(beside, 0), Math.max(screen - block, 0))) + "px");
-    if (tighten !== true && !cover.classList.contains("tight") && cards > screen + 1) arrangeCover(true);   // texts taller than a row
+    rove(box);
+    return box;
   }
 
-  // The mode's switch and the list of tracks as wide as each other, one block with their edges aligned
-  // (gui/cover.CoverView.fill_controls), in a desktop's window (`on`): both the title's column wide, the mode's two
-  // options equal halves; elsewhere (a phone, a short or narrow window) each as wide as it is, the list's rows as wide as
-  // the widest.
-  function matchSwitches(lede, on) {
-    const switches = lede ? [...lede.querySelectorAll(".mode-switch, .track-list")] : [];
-    for (const each of switches) {
-      each.style.minWidth = "";
-      each.style.width = "";
-      each.classList.remove("even");
-    }
-    if (!on || switches.length < 2) return;
-    for (const each of switches) {
-      each.style.width = "100%";
-      each.classList.add("even");                                   // the mode's options equal shares of it (flex: 1 1 0)
-    }
+  // A bench's panel: its name and its line, and over them one button, the whole panel, named by the name and described by
+  // the line and by its state. A locked one says in its line, once pressed, what opens it.
+  function coverPanel(card) {
+    const passed = WIRE.passed(card), kind = card.locked ? "locked" : passed ? "passed" : card.next ? "next" : "";
+    const id = "panel-" + card.key;
+    const line = el("p", { id: id + "-line", role: card.locked ? "status" : null }, card.idea);
+    const mark = el("span", { class: "panel-mark", "aria-hidden": "true" }, icon(card.locked ? "padlock" : passed ? "check" : "go"));
+    const panel = el("li", { class: "panel " + kind });
+    const open = () => {
+      if (!card.locked) return ask("open", { bench: card.key });
+      panel.classList.add("told");
+      line.textContent = card.lock_line;
+    };
+    const button = el("button", { class: "panel-open", type: "button", "data-bench": card.key, "aria-labelledby": id,
+                                  "aria-describedby": id + "-line" + (passed ? " " + id + "-state" : ""),
+                                  "aria-disabled": card.locked ? "true" : null, onclick: open });
+    panel.append(el("div", { class: "panel-words" }, el("h2", { id }, card.title), line,
+                    passed ? el("span", { id: id + "-state", class: "visually-hidden" }, WIRE.passedText(card)) : null));
+    if (card.picture) panel.append(coverPicture(card.picture, "map"));
+    panel.append(mark, button);
+    return panel;
   }
 
-  // What each step is worth, under the track's names on one line each (gui/cover.BenchTile.shown_worth): every text
-  // said, centred under its stop, or none at all on a card (.calm: a narrow card stays calm) where two neighbours would
-  // come closer than WORTH_GAP or the first or the last would leave the card's texts. Never wrapped, so a card keeps its
-  // height and the cards hold the first screen after their passes too.
-  const WORTH_GAP = 8;
-  function calmTracks(journey) {
-    for (const track of journey ? journey.querySelectorAll(".track") : []) {
-      track.classList.remove("calm");
-      const stops = [...track.querySelectorAll(".stop")];
-      if (!stops.length || !track.offsetParent) continue;
-      const step = stops[0].getBoundingClientRect().width;
-      const room = track.parentNode.getBoundingClientRect().width;
-      const widths = stops.map((stop) => { const worth = stop.querySelector(".track-worth"); return worth ? worth.getBoundingClientRect().width : 0; });
-      const crowded = widths.some((a, k) => k && a && widths[k - 1] && (a + widths[k - 1]) / 2 + WORTH_GAP > step);
-      const out = widths.some((w, k) => w && (step * (k + 0.5) - w / 2 < 0 || step * (k + 0.5) + w / 2 > room));
-      track.classList.toggle("calm", crowded || out);
-    }
+  // The wide panel of a track of one part: it opens nothing. Its text is the page's own, always there (the owner's
+  // 2026-12-24: what "beta" warns of never goes away while such a track is chosen).
+  function partPanel(part) {
+    return el("li", { class: "panel part" }, el("div", { class: "panel-words" }, el("h2", {}, part.name),
+                                                el("p", { class: "beta-note" }, part.note)), coverPicture(part.picture, "thing"));
   }
 
-  function coverCard(card) {
-    const picture = coverPicture(card.picture);
-    const name = el("div", { class: "card-name" }, el("span", {}, card.title));
-    if (WIRE.passed(card)) name.append(passMark(WIRE.passedText(card)));     // gui/cover's badge, after the name
-    const track = el("ol", { class: "track" });
-    card.track.forEach((stop, index) => {
-      if (index) track.append(el("li", { class: "track-line " + (card.track[index - 1].state === "done" ? "lit" : ""), "aria-hidden": "true" }));
-      const worth = stop.worth ? el("span", { class: "track-worth kind-" + stop.worth[1] }, stop.worth[0]) : null;
-      track.append(el("li", { class: "stop " + stop.state, "aria-label": stop.tip },
-                      el("span", { class: "stop-mark", "aria-hidden": "true" }, stop.state === "done" ? icon("check") : null),
-                      el("span", { class: "stop-name" }, stop.name), worth));
-    });
-    const open = () => { if (!card.locked) ask("open", { bench: card.key }); else showTipOf(button); };
-    // the bench's facts under its name (responses.facts: its inputs, objectives, constraints), read with the card as its
-    // sentence is
-    const facts = card.facts ? el("span", { class: "card-facts" }, card.facts) : null;
-    const button = el("button", { class: "bench-card" + (card.locked ? " locked" : ""), type: "button", "data-bench": card.key,
-                                  "aria-disabled": card.locked ? "true" : null, onclick: open },
-                      el("span", { class: "node", "aria-hidden": "true" }, card.number), picture,
-                      el("span", { class: "card-texts" }, name, facts, el("span", { class: "challenge" }, card.challenge), track),
-                      card.locked ? icon("padlock", "card-lock") : el("span", { class: "arrow", "aria-hidden": "true" }, "→"));
-    setTip(button, card.locked ? card.lock_tip : card.open_tip);
-    return el("li", { class: "journey-stop" }, button);
-  }
-
-  function coverPicture(picture) {
+  // A drawing of the bridge's (cover.py) as SVG: a "map" fills its panel's side and is cut at it, a "thing" stands whole.
+  // Each mark is painted by its role alone (style.css), its strokes in pixels of the screen.
+  function coverPicture(picture, kind) {
     const [x0, x1, y0, y1] = picture.window;
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
-    // a picture of equal scales (cover.Picture.equal: a bench of two objectives' objective space) keeps its window's shape, in the middle
-    // of the well (gui/cover.picture_box); any other fills the well
-    const tall = picture.equal ? 100 * (y1 - y0) / (x1 - x0) : 100;
+    const tall = 100 * (y1 - y0) / (x1 - x0);
     svg.setAttribute("viewBox", `0 0 100 ${tall.toFixed(3)}`);
-    svg.setAttribute("preserveAspectRatio", picture.equal ? "xMidYMid meet" : "none");
-    svg.setAttribute("class", "picture");
-    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("preserveAspectRatio", kind === "map" ? "xMidYMid slice" : "xMidYMid meet");
     const sx = (x) => ((x - x0) / (x1 - x0)) * 100, sy = (y) => tall - ((y - y0) / (y1 - y0)) * tall;
     for (const mark of picture.marks) {
-      if (mark.kind === "dots") {
-        for (const [x, y] of mark.points) {
-          const dot = document.createElementNS(ns, "circle");
-          dot.setAttribute("cx", sx(x).toFixed(2)); dot.setAttribute("cy", sy(y).toFixed(2));
-          dot.setAttribute("r", mark.small ? SMALL_DOT.toFixed(2) : "1.5");     // one of many (cover.Mark.small): smaller
-          dot.setAttribute(mark.hollow ? "stroke" : "fill", mark.color);
-          if (mark.hollow) { dot.setAttribute("fill", "none"); dot.setAttribute("stroke-width", "0.6"); }
-          svg.append(dot);
-        }
-        continue;
-      }
-      if (mark.kind === "text") {                     // a limit's symbol (cover.TEXT, "g₁"), upright on a halo of the well's
-        const [x, y] = mark.points[0];                // tone (gui/cover.paint_picture: a patch of the ground)
-        const name = document.createElementNS(ns, "text");
-        name.setAttribute("x", sx(x).toFixed(2)); name.setAttribute("y", sy(y).toFixed(2));
-        name.setAttribute("class", "mark-name"); name.setAttribute("fill", mark.color);
-        name.textContent = mark.text;
-        svg.append(name);
-        continue;
-      }
       const path = document.createElementNS(ns, mark.kind === "area" ? "polygon" : "polyline");
-      path.setAttribute("class", "role-" + mark.role);              // the frame (role "axis") is the card's rounded well instead
+      path.setAttribute("class", `role-${mark.role} ${mark.kind}`);
       path.setAttribute("points", mark.points.map(([x, y]) => sx(x).toFixed(2) + "," + sy(y).toFixed(2)).join(" "));
-      path.setAttribute("fill", mark.kind === "area" ? mark.color : "none");
-      path.setAttribute("stroke", mark.color);
-      path.setAttribute("stroke-width", (mark.width * 0.45).toFixed(2));
-      path.setAttribute("stroke-linejoin", "round");
       path.setAttribute("vector-effect", "non-scaling-stroke");
-      path.style.strokeWidth = mark.width * 0.8 + "px";
-      if (mark.dash) {                                // a limit's own dash (cover.Mark.dash), in strokes, as Qt's pattern
-        path.setAttribute("stroke-dasharray", mark.dash.map((v) => (v * mark.width * 0.8).toFixed(2)).join(" "));
-        path.setAttribute("stroke-linecap", "butt");
-      } else if (mark.dashed) path.setAttribute("stroke-dasharray", "3 2");
-      if (mark.role === "hatch") path.setAttribute("stroke-opacity", HATCH_INK);  // the failing side's light cross-hatch
+      if (mark.dash) path.setAttribute("stroke-dasharray", mark.dash.map((v) => (v * LIMIT_STROKE).toFixed(2)).join(" "));
       svg.append(path);
     }
-    return svg;
+    return el("div", { class: "drawing " + kind, "aria-hidden": "true" }, svg);
+  }
+
+  // About: what the site is, who made it, its version and what "beta" warns of; no way to any other site.
+  function openAbout() {
+    const cover = page.view.cover;
+    const dialog = document.getElementById("dialog");
+    const beta = cover.tracks.filter((track) => track.beta).map((track) => track.name).join(", ");
+    const close = el("button", { class: "primary-small", type: "button", onclick: () => dialog.close() }, text("web.about.close"));
+    const said = [[text("web.about.author"), text("web.about.name")], [text("web.about.version"), document.body.dataset.version],
+                  [beta, cover.beta_note]];
+    dialog.replaceChildren(el("h2", {}, cover.title), el("p", {}, text("web.about.what")),
+                           el("dl", { class: "about-list" }, said.flatMap(([term, value]) => [el("dt", {}, term), el("dd", {}, value)])),
+                           el("div", { class: "dialog-row" }, close));
+    dialog.showModal();
+    close.focus();
   }
 
   function confirmRestart() {
@@ -3896,10 +3780,6 @@
       placeHelp();
       fitCaption();
     }
-    if (page.screen === "cover") {                                  // the cover composed again for the new size, once a frame
-      cancelAnimationFrame(coverFrame);
-      coverFrame = requestAnimationFrame(arrangeCover);
-    }
     if (page.view) drawBar(page.view);                              // drawn again only if the arrangement changed it
     if (page.screen === "bench" && arrangementOf() !== page.layout) {
       page.signature = null;
@@ -4100,7 +3980,7 @@
       const pill = page.view.bench.pills[index];
       if (pill && pill.state !== "locked" && pill.state !== "current") ask("step", { index });
     } else if (page.view.screen === "cover") {
-      const cards = [...document.querySelectorAll(".bench-card")];
+      const cards = [...document.querySelectorAll(".panel-open")];
       if (/^[1-9]$/.test(event.key) && cards[Number(event.key) - 1]) cards[Number(event.key) - 1].click();
       const at = cards.indexOf(document.activeElement);
       if (at >= 0 && (event.key === "ArrowDown" || event.key === "ArrowRight")) { event.preventDefault(); cards[Math.min(at + 1, cards.length - 1)].focus(); }
