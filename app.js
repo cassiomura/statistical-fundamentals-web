@@ -55,12 +55,14 @@
  * close it; one small window at a time.
  * No grey line stands anywhere: why the filled command cannot be pressed is its tooltip, what a verdict lacks the status
  * line's. Every text comes from the catalogs (texts.json); what is kept between visits (the language, the mode, the
- * track, the benches a student passed, the sound) is in localStorage.
+ * track, the benches a student passed, the sound) is in localStorage; the studies of the visit, in sessionStorage, so that
+ * the page loaded again loses none.
  */
 "use strict";
 (() => {
   const BUILD = document.body.dataset.build;
   const STORE = "statistical-fundamentals";
+  const STUDIES = STORE + "-studies";
   const SOUNDS = {                       // gui/sounds.SOUNDS: cue -> [its length in seconds, its priority]
     navigate: [0.14, 1], advance: [0.26, 2], apply: [0.08, 1], place: [0.07, 1], remove: [0.08, 1], sample: [0.20, 1],
     complete: [0.36, 2], discard: [0.16, 2], reveal: [0.30, 2], unlock: [0.40, 2],
@@ -187,6 +189,29 @@
       localStorage.setItem(STORE, JSON.stringify(Object.assign(load(), values)));
     } catch (error) {
       /* a private window: nothing kept, everything works */
+    }
+  }
+
+  // The studies of this visit (the bridge's `studies`: a text per mode and bench), for the page loaded again: of this tab
+  // alone, gone with it, and read only by the build that wrote them.
+  function loadStudies() {
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(STUDIES));
+      return kept && kept.build === BUILD ? kept.studies : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function saveStudies(studies) {
+    try {
+      sessionStorage.setItem(STUDIES, JSON.stringify({ build: BUILD, studies }));
+    } catch (error) {                                              // blocked or full: nothing kept, never an older study
+      try {
+        sessionStorage.removeItem(STUDIES);
+      } catch (blocked) {
+        /* nothing was kept */
+      }
     }
   }
 
@@ -453,7 +478,7 @@
         const motion = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
         // ?track= as ?mode=: a track the bridge knows (benches.TRACKS) overrides the kept one for this visit and is then
         // kept (persist); any other value is ignored there, the kept track (or the first) standing
-        ask("boot", { saved: kept, language: browserLanguage(), motion, track: query.get("track") });
+        ask("boot", { saved: kept, language: browserLanguage(), motion, track: query.get("track"), studies: loadStudies() });
       }
     };
     worker.onerror = (event) => broke(event.message || "worker.js");
@@ -609,6 +634,7 @@
     page.view = view;
     sameEntry(view);
     if (view.persist) save(view.persist);
+    if (view.studies) saveStudies(view.studies);
     if (language !== view.language) {
       language = view.language;
       document.documentElement.lang = htmlLang(language);
