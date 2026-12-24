@@ -740,7 +740,7 @@
                         track.beta ? el("span", { class: "track-tag", "aria-hidden": "true" }, track.beta) : null,
                         squares, el("span", { class: "track-count", "aria-hidden": "true" }, track.count || ""));
       setTip(option, track.tip);
-      if (track.described) option.setAttribute("aria-description", track.described + ". " + track.tip);
+      if (track.described) option.setAttribute("aria-description", track.described + ". " + track.tip + (track.beta ? ". " + cover.beta_note : ""));
       tracks.append(option);
     }
     rove(tracks);
@@ -749,6 +749,10 @@
     // moves nothing)
     const modeLabel = el("p", { class: "cover-label", "aria-hidden": "true" }, cover.mode_label);
     const trackLabel = el("p", { class: "cover-label", "aria-hidden": "true" }, cover.track_label);
+    // what "beta" warns of (the owner's 2026-12-23), over the list on every track and to both modes: the tag again, then
+    // its sentence, read on the screen and never in a tooltip alone; always there, so that a choice of track moves nothing,
+    // and over the list, not under it, where the tooltip of the last track under the pointer would cover it
+    const betaNote = el("p", { class: "beta-note" }, el("span", { class: "track-tag" }, cover.beta), " ", cover.beta_note);
     const total = el("p", { class: "cover-total", style: view.mode === "student" ? null : "visibility:hidden" }, cover.total || "");
     const restart = el("button", { class: "quiet-button restart", type: "button", onclick: confirmRestart,
                                    style: cover.restart ? null : "visibility:hidden" }, cover.restart_texts.command);
@@ -757,7 +761,7 @@
     const edition = el("p", { class: "edition" }, el("span", { class: "edition-name" }, cover.edition), " ",
                        el("span", { class: "edition-version" }, cover.version || document.body.dataset.version));
     const lede = el("section", { class: "lede" }, edition, el("h1", { class: "cover-title" }, cover.title),
-                    el("p", { class: "lead" }, cover.lead), modeLabel, switcher, trackLabel, tracks, total, restart);
+                    el("p", { class: "lead" }, cover.lead), modeLabel, switcher, trackLabel, betaNote, tracks, total, restart);
     const journey = el("ol", { class: "journey" });
     cover.cards.forEach((card) => journey.append(coverCard(card)));
     const body = el("div", { class: "cover" }, el("div", { class: "cover-inner" }, lede, journey));
