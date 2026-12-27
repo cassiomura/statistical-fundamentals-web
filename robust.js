@@ -19,7 +19,7 @@
   function fresh(now) {
     scene = now;
     pen.chart.replaceChildren(title, row, canvas);
-    title.replaceChildren(...pen.said((now.charted || now.scatter).title, 17));
+    title.replaceChildren(make("span", {}, ...pen.said((now.charted || now.scatter).title, 17)));   // one piece: style.css, "read whole"
   }
   const text = (name, said) => make("span", name ? { class: name } : {}, said);
 

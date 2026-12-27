@@ -12,20 +12,20 @@
  * the sheet, the measures, shared), `.portrait` or `.compact` (landscape) for where they stand; its bar is
  * `.bar.in-bench.phone`; touch targets are 44 px: the phone's part, at the end, has its own sizes (app.js PHONE_*).
  */
-@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=b081fe5cd938") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=b081fe5cd938") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=b081fe5cd938") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=44b6c65c1155") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=44b6c65c1155") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=44b6c65c1155") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the glyphs Selawik lacks (Greek, subscripts, the minus sign, arrows): DejaVu's, as the figure draws them, the
    subscripts lowered under the baseline (build.lower_subscripts); every address stamped ?v=BUILD by web/build.py, the
    preload of index.html the same address */
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=b081fe5cd938") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=b081fe5cd938") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=44b6c65c1155") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=44b6c65c1155") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the problem card's serif: matplotlib's own STIXGeneral (regular, italic, bold, bold italic), cut by web/build.py to the
    glyphs the problems of the benches write (build.serif_characters), its licence beside it (fonts/LICENSE_STIX.txt) */
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=b081fe5cd938") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=b081fe5cd938") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=b081fe5cd938") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=b081fe5cd938") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=44b6c65c1155") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=44b6c65c1155") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=44b6c65c1155") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=44b6c65c1155") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
 
 :root {
   --window: var(--theme-deep);
@@ -270,7 +270,12 @@ body.busy { cursor: progress; }
 .cover { flex: 1; min-width: 0; overflow-y: auto; background: var(--surface); scrollbar-width: thin; scrollbar-color: var(--pill) transparent; }
 .cover-inner { max-width: 1344px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 32px;
                padding: 44px max(48px, env(safe-area-inset-right)) 24px max(48px, env(safe-area-inset-left)); }
-.cover-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px 24px; }
+.cover-head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px 24px; }
+/* the way back to the portal (app.js portalLink), in the margin over the site's name: nothing moves for it. The arrow is go.svg
+   turned; the 4 px are the room its drawing leaves at its side, so that its tip stands under the name's first letter */
+.portal { position: absolute; bottom: 100%; left: -4px; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding-right: 8px;
+          color: var(--muted); font-size: var(--fs-cover-choice); white-space: nowrap; text-decoration: none; border-radius: var(--radius-command); }
+.portal .icon { flex: none; width: 18px; height: 18px; transform: scaleX(-1); }
 .cover-title { margin: 0; font-size: var(--fs-cover-title); font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; }
 .cover-title span { font-weight: 400; color: var(--muted); }
 .lead { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: var(--fs-cover-lead); line-height: 1.4; text-wrap: balance; }
@@ -308,6 +313,7 @@ body.busy { cursor: progress; }
 .panel.told .panel-words p { color: var(--text); }
 .panel.locked .drawing { opacity: 0.6; }
 @media (hover: hover) {
+  .portal:hover { color: var(--text); }
   .panel:not(.locked, .part):hover { border-color: var(--panel-hover); background: var(--raised); }
   .panel.next:hover { border-color: var(--accent); }
   .panel:not(.locked, .next, .passed):hover .panel-mark { color: var(--text); }
@@ -841,6 +847,19 @@ body.busy { cursor: progress; }
   .drawn-lane { height: 34px; }
 }
 
+/* a window narrower than a laptop's 1366 px: the 3D card's title is read whole. Its text is one piece beside the box
+   "Show f" keeps (a float as wide as the button, --chip, app.js), and goes under that box where the two do not fit side by side */
+@media (max-width: 1365px) {
+  .bench:not(.dense) .drawn:not([data-own="robust"]) > .raised > .drawn-head > h3,
+  .bench:not(.dense) .drawn[data-own="robust"] .drawn-chart > h3 { flex: 1 1 auto; min-height: 36px; padding: 4px 0; line-height: 28px; white-space: normal; }
+  .bench:not(.dense) .drawn:not([data-own="robust"]) > .raised > .drawn-head > h3::before,
+  .bench:not(.dense) .drawn[data-own="robust"] .drawn-chart > h3::before { content: ""; float: right; width: calc(var(--chip, 0px) + 6px); height: 31px; }
+  .bench:not(.dense) .drawn-card.raised h3 > span { display: inline-block; }
+}
+@media (max-width: 1365px) and (max-height: 820px) {      /* the line the title takes comes from the histogram, never from the 3D view under it */
+  .bench:not(.dense) .drawn:not(.banded, [data-step="1"])[data-own="robust"] .drawn-chart > canvas { height: 118px; }
+}
+
 /* the same drawing on a phone (app.js drawTabs, Figures.turn): one panel at a time, as large as the figure's box; what the measures'
    strip and the dock already hold is not drawn twice. On a tablet (data-room "wide") the design space stands beside the panel chosen */
 .bench.dense.matte { --command-radius: 4px; --radius-command: 9px; --depth-soft: none; --depth-recess: none; --card: #151B24; --set-track: #19222C;
@@ -1302,7 +1321,8 @@ body.busy .busy-note { opacity: 0.95; }
   .cover-inner { gap: 20px; padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
                  max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   .cover-head { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .cover-tools { grid-row: 1; justify-self: end; }
+  .cover-tools { grid-area: 1 / 1; justify-self: end; }
+  .portal { position: static; grid-area: 1 / 1; justify-self: start; align-self: center; min-width: 44px; height: 44px; margin-left: -4px; }
   .cover-title { font-size: 30px; }
   .cover .segment { min-height: 44px; }
   .cover-choices { gap: 12px; margin: 0; }
@@ -1332,6 +1352,9 @@ body.busy .busy-note { opacity: 0.95; }
   .panel.part .beta-note { font-size: 15px; }
   .drawing.thing { flex: 0 0 120px; align-self: auto; margin: 16px 20px 20px; }
   .cover-foot .quiet-button { min-height: 44px; }
+}
+@media (max-width: 519px) {
+  .portal-name { display: none; }              /* the whole name does not fit beside the buttons: the arrow alone, never a name cut */
 }
 @media (max-width: 379px) {
   .panel-words { padding-left: 16px; padding-right: 8px; }

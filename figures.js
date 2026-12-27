@@ -1098,7 +1098,7 @@ window.Figures = (() => {
     if (parts.scene) {
       const texts = scene.texts;
       heads.plane.replaceChildren(...said(texts.plane, 17));
-      heads.space.replaceChildren(...said(texts.space, 17));
+      heads.space.replaceChildren(make("span", {}, ...said(texts.space, 17)));      // one piece: style.css, "read whole"
       legend(legends.space, texts.legend);
       formulas.replaceChildren(...texts.formulas.map((row) => make("p", {}, ...said(row))));
       formulas.hidden = !texts.formulas.length;

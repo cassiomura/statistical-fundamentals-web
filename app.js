@@ -3,8 +3,9 @@
  * web/bridge.py in Pyodide) and sends it what the reader does; it computes nothing of the study itself. "The window"
  * and every name under gui/ point to the desktop window of the tag v4.0.0, where a behaviour came from (it left in 5.0.0).
  *
- *   the cover     (the owner's 2026-12-24) no bar: the site's name in two weights, one sentence, and at the right the
- *                 sound, the site's QR code (a computer's alone), the language and About; one line of choices, the track
+ *   the cover     (the owner's 2026-12-24) no bar: the way back to the portal of the Fundamentals (a true link, portalLink),
+ *                 the site's name in two weights, one sentence, and at the right the sound, the site's QR code (a
+ *                 computer's alone), the language and About; one line of choices, the track
  *                 (every track of benches.TRACKS, a beta one's "beta" in its name; op "track", remembered by the bridge's
  *                 persist) and Student | Teacher; one panel per bench of the track, its concept and one line, the whole
  *                 panel opening it: with the bench's own drawing where it has a formula, or, on a track of one part (FEA,
@@ -153,6 +154,7 @@
   const UNDER_CARD = 8;                  // gui/popover.UNDER_CARD: from the received card's foot to the button
   const QR_LIBRARY = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
   const QR_INTEGRITY = "sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==";
+  const PORTAL = "https://cassiomura.github.io/";                    // the site of the Fundamentals, the cover's one way out (portalLink)
   const STAGES = ["python", "numpy", "matplotlib", "app", "cover"];
 
   // ---------------------------------------------------------------- texts
@@ -902,6 +904,12 @@
     return mark;
   }
 
+  // The way back to the portal of the Fundamentals (standard 1.1, V16): a true link, opened in this tab, on the cover alone. Its
+  // name is the portal's, never translated; a phone too narrow for the whole name shows the arrow alone (style.css).
+  function portalLink() {
+    return el("a", { class: "portal", href: PORTAL, "aria-label": text("web.portal.back") }, icon("go"), el("span", { class: "portal-name" }, text("web.portal")));
+  }
+
   // ---------------------------------------------------------------- the cover
   // What stands on it is said at the top of this file; every text, order, lock and drawing is the bridge's (cover_view).
   function drawCover(view) {
@@ -916,7 +924,7 @@
     const focused = document.activeElement;                          // an option chosen by the arrows: the focus stays on its switch
     const held = [".track-switch", ".mode-switch", ".language"].find((name) => focused && focused.closest && focused.closest(name));
     const [first, ...rest] = cover.title.split(" ");
-    const head = el("header", { class: "cover-head" }, el("h1", { class: "cover-title" }, first, " ", el("span", {}, rest.join(" "))),
+    const head = el("header", { class: "cover-head" }, portalLink(), el("h1", { class: "cover-title" }, first, " ", el("span", {}, rest.join(" "))),
                     el("div", { class: "cover-tools" }, soundButton(view), shareButton(), languageBox(view), aboutButton()),
                     el("p", { class: "lead" }, cover.lead));
     // the choices: the track at the left ("beta" in the name of a track of benches.BETA), Student | Teacher at the right
@@ -1007,7 +1015,7 @@
     return el("div", { class: "drawing " + kind, "aria-hidden": "true" }, svg);
   }
 
-  // About: what the site is, who made it, its version and what "beta" warns of; no way to any other site.
+  // About: what the site is, who made it, its version and what "beta" warns of; no way to any other site (the portal's link is on the cover).
   function openAbout() {
     const about = page.view.about;
     const dialog = document.getElementById("dialog");
@@ -1278,6 +1286,9 @@
     nodes.busy = el("div", { class: "busy-note", "aria-hidden": "true" }, text("web.busy"));
     nodes.figureBox = el("div", { class: "figure-box" }, desktop ? nodes.reveal : null, desktop ? nodes.front : null, nodes.canvas, nodes.keys, nodes.alert);   // Show f: before the figure for the keyboard
     if (!desktop) nodes.figureBox.append(nodes.busy);
+    if (desktop && window.ResizeObserver) {                          // "Show f" and its width, for the 3D card's title to keep clear of it (style.css, --chip)
+      new ResizeObserver(() => nodes.figureBox.style.setProperty("--chip", nodes.reveal.offsetWidth + "px")).observe(nodes.reveal);
+    }
     nodes.figureBox.addEventListener("scroll", () => fold(nodes.figureBox, false), { passive: true });
     nodes.metrics = el("div", { class: "metrics" });
     nodes.table = el("div", { class: "lab-table", hidden: true });
