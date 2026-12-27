@@ -1,0 +1,7 @@
+python_stdlib.zip is the standard library of Python 3.13 as Pyodide 0.29.5 distributes it, some of its modules compiled
+to bytecode in the place of their sources; nothing else of it was changed. The laboratories of this site run on it.
+
+- Python: Copyright (c) 2001 Python Software Foundation. LICENSE_PYTHON.txt.
+  Its sources: https://github.com/python/cpython (tag v3.13.2).
+- Pyodide (the folders pyodide/ and _pyodide/): Mozilla Public License 2.0. LICENSE_PYODIDE.txt.
+  Its sources: https://github.com/pyodide/pyodide (tag 0.29.5).
