@@ -65,6 +65,7 @@
   --palette-red: #FC6255;
   --palette-shadow: #05080C;
   --palette-slate: #C3CCD5;
+  --palette-sober-column: #10161D;
   --palette-teal: #5CD0B3;
   --palette-track: #222B35;
   --palette-white: #ECECEC;
@@ -78,4 +79,19 @@
   --palette-ramp-6: #FCB336;
   --palette-ramp-7: #F8721C;
   --palette-ramp-8: #D83706;
+  --clip-blue: #63C7D2;
+  --clip-yellow: #FFFFFF;
+  --clip-teal: #A9E3EA;
+  --clip-red: #E8837A;
+  --clip-gold: #F0AC5F;
+  --clip-purple: #C9ADD8;
+  --clip-slate: #C3CCD5;
+  --clip-load: #D147BD;
+  --clip-white: #ECECEC;
+  --clip-prose: #D5DDE6;
+  --clip-muted: #AAB8C8;
+  --clip-grey: #8A939C;
+  --clip-dark-grey: #434A51;
+  --clip-background: #151B24;
+  --clip-panel: #202833;
 }

@@ -37,6 +37,7 @@
  * landscape and any short or narrow window (landscapeBench: the column at the left, the switch in the bar, the figure
  * fitted to the stage's height with the measures at its side or under it). On a phone the figure is one panel at a time
  * in a box of one size: the page gives the box's room (`fit`) and the bridge draws each panel as wide as IT fits; the
+ * box of a figure the page draws itself holds them all, and a tab is the page's alone (drawTabs, turnTo). The
  * controls are a dense dock, the only scroller, the card a sheet over it; the foot is one row (the filled button,
  * Restore) and its line says something over the dock's edge only when there is something to say. On a touch screen a
  * long press shows the tooltip of what is pressed (never a slider's or a field's; the figure has none), a tap that of a
@@ -75,6 +76,7 @@
   const TIP_WIDTH = 260;                 // pixels: the widest a tooltip grows (one short sentence, a short box)
   const TIP_AGAIN = 400;                 // milliseconds: a tooltip closed this recently, the next one shows at once (a toolbar)
   const TIP_GRACE = 300;                 // milliseconds the tooltip shown waits for the pointer crossing towards it
+  const PICTURED = "cost";               // drawn.COST: the one panel of a phone's drawing that is the bridge's picture
   const MOST_RATIO = 2;                  // bridge.MOST_RATIO: a denser screen is drawn at 2 and scaled by the browser
   const COLUMN = 312, STAGE_INSETS = [20, 10, 20, 0], STAGE_GAP = 4;   // gui/lab_views
   // a phone (style.css's heights): the bar, the switch's row, the strip, the foot's row (its line, when it says
@@ -101,7 +103,7 @@
   const BAND_CHIP = "recenter";          // gui/lab_views.BAND_CHIP: the chip that puts the slice back
   const REVEAL_MARK = "eye";             // gui/lab_views.REVEAL_MARK: "Show f"
   const FRONT_MARK = "front";            // gui/lab_views.FRONT_MARK: "Pareto front"
-  const CARD_MARGIN = 12;                // gui/blocks.CARD_MARGINS' left and right: a block's scroll bar stands in the right one
+  const CARD_MARGIN = 12;                // gui/blocks.CARD_MARGINS' left and right: a block's scroll bar stands in the right one's room, right of its figure
   const SCROLL_WIDTH = 6;                // gui/blocks.SCROLL_WIDTH: the slim scroll bar of a table longer than its block
   const WHEEL_ROW = 33;                  // pixels of the wheel for one row of a block's table (a notch of 100: three rows, as Qt's)
 
@@ -114,7 +116,7 @@
     foot: (action) => !!action.foot,                                // a chip of the column's foot (Action.foot), over the status line
     reveal: (lab) => lab.reveal || null,                            // {offered, checked, label, tip, mark, box: [x, top, w, h] | null}
     front: (lab) => lab.front || null,                              // "Pareto front": the same shape (Plan.toggle's box)
-    blocks: (lab) => lab.blocks || [],                              // [{key, title, note, tip, least, most, live, rows, scroll}]
+    blocks: (lab) => lab.blocks || [],                              // [{key, title, note, tip, least, most, live, rows, scroll, drawn}]
     slot: (bench) => bench.slot || null,                            // {rows, problem}: the card's slot, the bench's
     onLine: (control) => control.on_line || [],                     // the slim commands on a control's label line
     placed: (action) => action.placed || "",                        // the control whose line holds this chip's copy
@@ -137,7 +139,15 @@
     clips: (lab) => lab.clips || { row: "", block: "", help_line: null, places: {} },
     clipAddress: (language, key, build) => "clips/" + language + "/" + key + ".json?v=" + encodeURIComponent(build),
     op: { onward: "onward", reveal: "reveal", front: "front", blockPointer: "block_pointer", blockPress: "block_press",
-          blockScroll: "block_scroll", popover: "popover" },
+          blockScroll: "block_scroll", popover: "popover", probe: "probe", hover: "hover", angle: "angle", basin: "basin", look: "look", place: "place" },
+    // a figure the page draws itself (figures.js; explorers/drawn.py): the size says it can, the meta carries the values
+    sizeDraws: "draws",
+    drawing: (meta) => (meta && meta.drawing) || null,              // {whole, parts, point, hovered, angle} (explorers/drawn.py)
+    // the drawing of the part over the 3D view (Bridge.band_of): {width, height, ratio, alone, across, pixel_width, pixel_height}, null
+    // for none, and its pixels, among the blocks', where it was painted anew (bridge.BAND_PIXELS)
+    part: (meta) => (meta && meta.band) || null,
+    partPixels: (pixels) => pixels["band:"] || null,
+    live: (view) => !!view.live,                                    // the answer of a query point still held: no view in it
   };
   const POPOVER_BESIDE = 10, POPOVER_UNDER = 6, POPOVER_EDGE = 8;   // gui/popover.BESIDE, UNDER, EDGE
   const UNDER_CARD = 8;                  // gui/popover.UNDER_CARD: from the received card's foot to the button
@@ -328,6 +338,7 @@
   const timings = window.sfTimings = [];
 
   function ask(op, args, options) {
+    if (!ready) return askEarly(op, args || {});
     const item = { op, args: args || {}, transient: !!(options && options.transient), group: (options && options.group) || op };
     if (item.transient && pending.length) {
       const last = pending[pending.length - 1];
@@ -358,20 +369,44 @@
     const done = flight;
     flight = null;
     if (message.pixels) page.needImage = false;
-    if (done) {                                                     // how long each answer took: window.sfTimings
-      timings.push({ op: done.item.op, ms: Math.round(performance.now() - done.at), image: !!message.pixels });
-      if (timings.length > 200) timings.shift();
-    }
+    const answered = performance.now();
+    let drawn = false;                                              // the page drew the figure itself: its time counts too
     if (message.text) {
       try {
-        apply(JSON.parse(message.text), JSON.parse(message.meta || "{}"), message.pixels, done, WIRE.blockPixels(message));
+        const view = JSON.parse(message.text), meta = JSON.parse(message.meta || "{}");
+        drawn = !!WIRE.drawing(meta);
+        if (WIRE.live(view)) follow(view, meta, WIRE.blockPixels(message));
+        else apply(view, meta, message.pixels, done, WIRE.blockPixels(message));
       } catch (error) {
         broke(String(error && error.stack ? error.stack : error));
       }
     } else if (message.error) {
       broke(message.error);
     }
+    if (done) timed(done.item.op, (drawn ? performance.now() : answered) - done.at, drawn || !!message.pixels);
     pump();
+  }
+
+  function timed(op, ms, image) {                                   // how long each answer took: window.sfTimings
+    timings.push({ op, ms: Math.round(ms), image });
+    if (timings.length > 200) timings.shift();
+  }
+
+  // The query point still held on a figure the page draws: what follows it, nothing else of the view.
+  function follow(view, meta, pixels) {
+    if (view.error) showError(view.error);
+    const drawing = WIRE.drawing(meta);
+    if (!page.nodes.figureBox || !page.nodes.figureBox.classList.contains("drawing")) return;
+    if (WIRE.part(meta)) Figures.band(WIRE.part(meta), WIRE.partPixels(pixels));     // the place under the mouse, on the drawing of the part
+    if (!drawing) return;
+    Figures.show(drawing);
+    if (Column.show(drawing, cardsOf(drawing)) && page.layout === "desktop") fitSober();
+    startsOn(drawing);
+  }
+
+  // From where the search arrives at the optimum on screen: its runs come a few at a time, asked for while some are left
+  function startsOn(drawing) {
+    if (drawing.point && drawing.point.flow && drawing.point.flow.waits) ask(WIRE.op.basin, { on: true, live: true }, { transient: true, group: "basin" });
   }
 
   // ---------------------------------------------------------------- the browser's Back and Forward
@@ -412,8 +447,10 @@
       el("span", { class: "loading-dot" }), el("span", { class: "loading-name" }, text("web.loading." + stage)))));
   }
 
-  function progress(stage, fraction) {
-    const at = STAGES.indexOf(stage);
+  let stage = [STAGES[0], 0];
+  function progress(name, fraction) {
+    stage = [name, fraction];
+    const at = STAGES.indexOf(name);
     for (const [index, item] of [...document.querySelectorAll(".loading-step")].entries()) {
       const done = index < at;
       item.classList.toggle("done", done);
@@ -425,13 +462,14 @@
     const percent = Math.round(100 * fraction);
     document.getElementById("loading-fill").style.width = percent + "%";
     document.getElementById("loading-percent").textContent = text("web.loading.percent", { percent });
-    document.getElementById("loading-stage").textContent = text("web.loading." + stage) + " " + text("web.loading.percent", { percent });
+    document.getElementById("loading-stage").textContent = text("web.loading." + name) + " " + text("web.loading.percent", { percent });
   }
 
   // The laboratory did not load: what happened and what to do, in the place of the stages (style.css: .failed), "Try again"
   // under it, and the technical text folded under "Details". A reason already known (a browser without support) has its
   // own `message`, and nothing to fold.
   function failed(details, message) {
+    showLoading(true);
     document.getElementById("loading-card").classList.add("failed");
     const box = document.getElementById("loading-error");
     box.textContent = message || text("web.loading.failed");
@@ -448,42 +486,117 @@
     console.error(details);
   }
 
-  // An error nothing handled: while the loading screen still stands, the laboratory did not load; after it, the page goes on.
+  // An error nothing handled: while the loading screen still stands, or behind a cover shown before Python, the laboratory
+  // did not load; after that, the page goes on.
   function broke(details) {
-    if (document.getElementById("loading").hidden) showError(details);
+    if (ready && document.getElementById("loading").hidden) showError(details);
     else failed(details);
+  }
+
+  // The loading screen over the page: at the start, and again once a bench is asked for while Python still comes.
+  function showLoading(shown) {
+    document.getElementById("loading").hidden = !shown;
+    document.getElementById("app").inert = shown;
+  }
+
+  // The worker starts at once; what it says before the texts are here waits for them.
+  let heard = [];
+  function startWorker() {
+    if (typeof Worker === "undefined" || typeof WebAssembly === "undefined") return;
+    worker = new Worker("worker.js?v=" + BUILD);
+    worker.onmessage = (event) => (heard ? heard.push(event.data) : hear(event.data));
+    worker.onerror = (event) => { const said = event.message || "worker.js"; if (heard) heard.push({ type: "broke", error: said }); else broke(said); };
+    worker.postMessage({ type: "start", build: BUILD });
+  }
+
+  function hear(message) {
+    if (message.type === "progress") progress(message.stage, message.fraction);
+    else if (message.type === "failed") failed(message.error);
+    else if (message.type === "broke") broke(message.error);
+    else if (message.type === "reply") received(message);
+    else if (message.type === "ready") {
+      progress("cover", 0.97);
+      ready = true;
+      const motion = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+      const asked = pending;
+      pending = [];
+      ask("boot", { saved: Object.assign(load(), early.mode ? { mode: early.mode } : {}, early.language ? { language: early.language } : {}),
+                    language: browserLanguage(), motion, track: early.track, studies: loadStudies() });
+      pending.push(...asked);                                       // a bench asked for on the cover, after the boot
+    }
   }
 
   function start() {
     loadingTexts();
-    if (typeof Worker === "undefined" || typeof WebAssembly === "undefined") {
+    if (!worker) {
       failed("", text("web.unsupported"));
       return;
     }
     progress(STAGES[0], 0.02);
-    worker = new Worker("worker.js?v=" + BUILD);
-    worker.onmessage = (event) => {
-      const message = event.data;
-      if (message.type === "progress") progress(message.stage, message.fraction);
-      else if (message.type === "failed") failed(message.error);
-      else if (message.type === "reply") received(message);
-      else if (message.type === "ready") {
-        progress("cover", 0.97);
-        ready = true;
-        const kept = load();
-        const query = new URLSearchParams(location.search);
-        const mode = query.get("mode");
-        if (mode === "teacher" || mode === "student") kept.mode = mode;
-        if (known(query.get("lang"))) kept.language = query.get("lang");
-        const motion = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-        // ?track= as ?mode=: a track the bridge knows (benches.TRACKS) overrides the kept one for this visit and is then
-        // kept (persist); any other value is ignored there, the kept track (or the first) standing
-        ask("boot", { saved: kept, language: browserLanguage(), motion, track: query.get("track"), studies: loadStudies() });
-      }
-    };
-    worker.onerror = (event) => broke(event.message || "worker.js");
-    worker.postMessage({ type: "start", build: BUILD });
+    if (covers) apply(earlyView(), {}, null, null);
+    const said = heard;
+    heard = null;
+    said.forEach(hear);
   }
+
+  // ---------------------------------------------------------------- the cover before Python
+  // cover.json holds every cover the bridge can answer before a bench is opened (web/build.py: covers, the bridge asked at
+  // the build), so the cover stands as soon as the page does. What is chosen on it until Python is ready is kept as the
+  // bridge would keep it, and goes with the boot; a bench asked for waits, the loading screen saying how far it is.
+  // The address's mode, language and track come over the kept ones; without cover.json the page waits for the boot.
+  let covers = null;
+  const early = { mode: "", language: "", track: null };
+  function startEarly() {
+    const query = new URLSearchParams(location.search);
+    const mode = query.get("mode");
+    if (mode === "teacher" || mode === "student") early.mode = mode;
+    if (known(query.get("lang"))) early.language = query.get("lang");
+    early.track = query.get("track");                               // one no track has is ignored, here and by the bridge
+  }
+
+  function earlyView() {
+    const kept = load(), words = covers.languages[early.language || language], known = (each) => typeof each === "string" && each in covers.tracks;
+    const track = [early.track, kept.track].find(known) || Object.keys(covers.tracks)[0];
+    const mode = [early.mode, kept.mode].find((each) => each === "teacher" || each === "student") || "student";
+    const passed = (key) => mode === "student" && !!kept.passed && kept.passed[key] === true;
+    const cards = words.cards[mode][track][covers.tracks[track].filter(passed).join(" ")];
+    const about = words.tracks[track];
+    return Object.assign({}, words.view, { mode, cover: Object.assign({}, words.cover, words.modes[mode], about, {
+      part: about.part && Object.assign({}, about.part, { picture: covers.pictures[track] }),
+      cards: cards.map((card) => Object.assign({}, card, { picture: covers.pictures[card.key] })),
+      progress: words.progress[Object.values(covers.tracks).flat().filter(passed).length],
+    }) });
+  }
+
+  function askEarly(op, args) {
+    if (!covers) return;
+    if (op === "open") {
+      pending = [{ op, args, transient: false, group: op }];
+      showLoading(true);
+      return;
+    }
+    if (op === "mode") save({ mode: early.mode = args.mode });
+    else if (op === "track") save({ track: early.track = args.track });
+    else if (op === "language") save({ language: early.language = args.language });
+    else if (op === "restart") {
+      save({ passed: {}, stars: undefined });
+      const studies = loadStudies();
+      if (studies) saveStudies(Object.fromEntries(Object.entries(studies).filter(([key]) => !key.startsWith("student/"))));
+    } else return;
+    apply(earlyView(), {}, null, null);
+    if (op !== "language") return;
+    loadingTexts();                                                 // behind the cover, in its language now
+    progress(...stage);
+  }
+
+  // Whether two values of JSON say the same, whatever the order of their keys.
+  function alike(one, other) {
+    if (one === other) return true;
+    if (!one || !other || typeof one !== "object" || typeof other !== "object") return false;
+    const keys = Object.keys(one);
+    return keys.length === Object.keys(other).length && keys.every((key) => Object.hasOwn(other, key) && alike(one[key], other[key]));
+  }
+  const coverOf = (view) => [view.language, view.languages, view.mode, view.bar, view.about, view.cover];
 
   // ---------------------------------------------------------------- the arrangement
   const page = {
@@ -531,7 +644,7 @@
     if (page.screen !== "bench" || !nodes.stage || !nodes.stage.isConnected || page.layout !== now) {
       return estimateSize(ratio);
     }
-    const room = Object.assign(stageRoom(), { ratio });
+    const room = Object.assign(stageRoom(), { ratio, [WIRE.sizeDraws]: Figures.available() });
     const blocks = blockRoom();
     if (blocks) room[WIRE.sizeBlocks] = blocks;
     return room;
@@ -553,8 +666,9 @@
   function estimateSize(ratio) {
     const bar = 48;                                                 // the bar (style.css: --bar); a band's line where the lab has one
     const lab = page.view && page.view.bench && page.view.bench.lab;
-    const band = lab && lab.controls.some(WIRE.band) ? 30 + BAND_BELOW + STAGE_GAP : 0;
-    return { width: Math.max(window.innerWidth - COLUMN - 40, 120), height: Math.max(window.innerHeight - bar - STAGE_INSETS[1] - band, 200), ratio };
+    const band = lab && lab.controls.some(WIRE.band) && !(page.view.bench.viewed && Figures.available()) ? 30 + BAND_BELOW + STAGE_GAP : 0;
+    return { width: Math.max(window.innerWidth - COLUMN - 40, 120), height: Math.max(window.innerHeight - bar - STAGE_INSETS[1] - band, 200), ratio,
+             [WIRE.sizeDraws]: Figures.available() };
   }
 
   // The room of each block's figure on show, in CSS pixels as laid out (gui/blocks.BlockCard: the column's content less
@@ -564,7 +678,7 @@
     if (!cards) return null;
     const room = {};
     for (const [key, card] of Object.entries(cards)) {
-      if (card.node.hidden || card.holder.hidden) continue;
+      if (card.node.hidden || card.holder.hidden || card.block.drawn) continue;      // set by the page (column.js): no picture
       room[key] = [Math.round(card.holder.clientWidth), Math.round(card.holder.clientHeight)];
     }
     return Object.keys(room).length ? room : null;
@@ -614,8 +728,9 @@
                 aside: ASIDE, below: BELOW };
       keep = held && fresh.fit >= held.fit && fresh.fit - held.fit <= FIT_TOLERANCE;
     }
+    fresh[WIRE.sizeDraws] = Figures.available();
     if (keep && held.fit && held.ratio === ratio && Math.abs(held.width - fresh.width) <= 1 && !held.aside === !fresh.aside) {
-      return Object.assign({}, held, { panel: page.panel });
+      return Object.assign({}, held, { panel: page.panel, [WIRE.sizeDraws]: fresh[WIRE.sizeDraws] });
     }
     return fresh;
   }
@@ -631,6 +746,7 @@
   // ---------------------------------------------------------------- an answer drawn
   function apply(view, meta, pixels, done, blockPixels) {
     if (view.error) showError(view.error);
+    const before = page.view, loading = document.getElementById("loading");
     page.view = view;
     sameEntry(view);
     if (view.persist) save(view.persist);
@@ -641,14 +757,17 @@
       page.signature = null;
     }
     document.title = text("cover.title");
+    if (done && done.item.op === "boot" && before) {                // the bridge's own cover, after the one of cover.json
+      if (!loading.hidden && pending.some((item) => item.op === "open")) return;       // a bench is on its way: no cover before it
+      if (alike(coverOf(before), coverOf(view))) return;            // already on screen
+    }
     for (const cue of view.cues || []) sound.play(cue);
     drawBar(view);
     if (view.screen === "cover") drawCover(view);
     else drawBench(view, meta, pixels, done, blockPixels || {});
-    const loading = document.getElementById("loading");
     if (!loading.hidden) {
-      loading.hidden = true;
       document.getElementById("app").hidden = false;
+      showLoading(false);
     }
   }
 
@@ -1003,7 +1122,7 @@
     }
     if (meta && meta.width) {
       if (done && done.size) page.asked = done.size;
-      drawFigure(meta, pixels);
+      drawFigure(meta, pixels, blockPixels);
     }
     if (meta && meta.blocks) {
       if (done && done.size) page.blocksAsked = done.size[WIRE.sizeBlocks] || null;
@@ -1011,12 +1130,12 @@
     }
     drawPopover(WIRE.popoverMeta(meta), blockPixels, done);
     if (page.nodes.blockCards) {                                    // a block on show with no picture yet: the next asks for all
-      page.needBlocks = Object.values(page.nodes.blockCards).some((card) => !card.node.hidden && !card.holder.hidden && !card.canvas.width);
+      page.needBlocks = Object.values(page.nodes.blockCards).some((card) => !card.node.hidden && !card.holder.hidden && !card.block.drawn && !card.canvas.width);
     }
     placeReveal(bench.lab);
     placeFront(bench.lab);
     scheduleFrame(bench.lab.playing);
-    if ((built && !pixels) || stale()) {
+    if ((built && !pixels && !WIRE.drawing(meta)) || stale()) {
       ask("render", {}, { transient: true, group: "render" });       // a new canvas, or the page settled at another size
     }
   }
@@ -1025,7 +1144,8 @@
     const meta = page.meta, asked = page.asked;
     if (!meta || !meta.width || !asked) return true;
     const now = figureSize();
-    if (now.ratio !== asked.ratio || (now.panel || null) !== (asked.panel || null)) return true;
+    const turned = WIRE.drawing(meta) ? now.panel === PICTURED : (now.panel || null) !== (asked.panel || null);     // drawn, the page has them all
+    if (now.ratio !== asked.ratio || turned) return true;
     if (blocksMoved(now[WIRE.sizeBlocks])) return true;
     if (now.fit) return now.width !== asked.width || now.fit !== asked.fit || !now.aside !== !asked.aside;   // a phone: the bridge fits
     if (Math.abs(now.width - meta.width) > 1) return true;
@@ -1056,6 +1176,7 @@
     const lab = view.bench.lab;
     const nodes = page.nodes = { controls: {}, commands: {} };
     const desktop = page.layout === "desktop";
+    nodes.sober = desktop && !!view.bench.sober;                    // the sober look's column (style.css .bench.sober; explorers/looks.py)
     page.needImage = true;
     page.blocksAsked = null;
     const title = el("h2", { class: "lab-title" }, lab.title);
@@ -1082,9 +1203,11 @@
       }
       nodes.stageName = el("div", { class: "stage-name" });
       nodes.transport = el("div", { class: "transport" }, icons, nodes.stageName);
+      if (nodes.sober && lab.transport.length === 1) nodes.transport.classList.add("alone");   // one command: what it acts on first
       body.append(nodes.transport);
     }
     const chips = el("div", { class: "chips" });
+    const lined = nodes.sober && nodes.transport && nodes.transport.classList.contains("alone");   // and the step's chips on its line
     // a chip of the foot (Action.foot: step 3's "Hide the validation") stands over the status line on the desktop, as
     // small as "Show f" (gui/lab_views.LabView.foot_actions); a phone's dock keeps it among its chips
     nodes.footChips = [];
@@ -1093,7 +1216,7 @@
       if (desktop && WIRE.foot(action)) nodes.footChips.push(chipButton(action, "foot-chip"));
       else chips.append(chipButton(action));
     }
-    body.append(chips);
+    (lined ? nodes.transport : body).append(chips);
     if (!desktop && (lab.controls.some(viewed) || lab.chips.some(viewed))) {   // the view's controls, after a rule
       const view = el("div", { class: "dock-view", role: "group", "aria-label": text("web.band") }, el("div", { class: "dock-rule", "aria-hidden": "true" }));
       for (const control of lab.controls) if (viewed(control)) view.append(controlGroup(control));
@@ -1103,6 +1226,7 @@
       body.append(view);
     }
     nodes.band = desktop ? viewBand(lab) : null;
+    if (nodes.band && view.bench.viewed && Figures.available()) nodes.band.hidden = true;     // the figure's own drawing holds them
     if (desktop) {                                                  // the step's blocks: after the chips, over the room left
       nodes.blocks = el("div", { class: "blocks", hidden: true });
       nodes.blockCards = {};
@@ -1205,7 +1329,7 @@
     nodes.body = body;
     body.addEventListener("scroll", () => fold(body, false), { passive: true });   // more under its edge: the edge fades
     nodes.stage = el("section", { class: "stage" }, nodes.panels, nodes.band, nodes.figureBox, nodes.table);
-    return el("div", { class: "bench desktop" }, column, nodes.stage);
+    return el("div", { class: "bench desktop" + (page.view.bench.sober ? " sober" : "") }, column, nodes.stage);
   }
 
   // The pieces the two phone arrangements share (dense, style.css): the card's "i" as an icon; the dock (the
@@ -1371,7 +1495,7 @@
     const slot = dockSlot(title, body, true);
     nodes.foot = phoneFoot(lab);
     nodes.scrim = benchScrim();
-    return el("div", { class: "bench portrait dense" }, nodes.phoneRow, nodes.stage, strip, nodes.scrim, slot, nodes.foot);
+    return el("div", { class: "bench portrait dense" + (page.view.bench.sober ? " matte" : "") }, nodes.phoneRow, nodes.stage, strip, nodes.scrim, slot, nodes.foot);
   }
 
   // A phone in landscape (and any short or narrow window): the desktop's places, nothing that scrolls but the dock. The
@@ -1388,7 +1512,7 @@
     nodes.stage = el("section", { class: "stage" }, nodes.figureBox);
     nodes.stage.append(phoneStrip());
     nodes.scrim = benchScrim();
-    return el("div", { class: "bench compact dense" }, nodes.scrim, nodes.column, nodes.stage);
+    return el("div", { class: "bench compact dense" + (page.view.bench.sober ? " matte" : "") }, nodes.scrim, nodes.column, nodes.stage);
   }
 
   // The card's sheet, opened over the dock and the figure (focus goes into it) or closed (focus back to its "i"): as tall
@@ -1511,6 +1635,10 @@
   // else on two lines with the usual padding (style.css: flex-wrap fills them in their order, the room left shared alike
   // in each line). Measured on the page as laid out.
   function fitSegments() {
+    if (page.nodes.sober) {
+      fitSober();
+      return;
+    }
     for (const parts of Object.values(page.nodes.controls || {})) {
       const row = parts.segments;
       if (!row || !row.classList.contains("marked") || !row.isConnected || !row.offsetParent) continue;
@@ -1521,6 +1649,28 @@
       row.classList.add("tight");
       if (!oneLine()) row.classList.remove("tight");                // two lines, the usual padding
     }
+  }
+
+  // The sober look's options, on ONE line whatever their names: the icon over a name in words, beside one that is a symbol (f₁,
+  // μ = 10). A column that would scroll is set closer (.close), its options in words with their icons beside them where the
+  // line holds them so.
+  function fitSober() {
+    const bench = page.nodes.bench, rows = Object.values(page.nodes.controls || {}).map((parts) => parts.segments)
+      .filter((row) => row && row.classList.contains("marked") && row.isConnected);
+    if (!bench) return;
+    bench.classList.remove("close");
+    for (const row of rows) {
+      row.classList.toggle("over", [...row.querySelectorAll(".segment-name")].some((name) => /\p{L}{3}/u.test(name.textContent)));
+    }
+    const body = page.nodes.body;
+    if (body.scrollHeight <= body.clientHeight + 1) return;
+    bench.classList.add("close");
+    for (const row of rows) {
+      if (!row.classList.contains("over") || !row.offsetParent) continue;
+      row.classList.remove("over");
+      if (row.scrollWidth > row.clientWidth + 1) row.classList.add("over");
+    }
+    fold(body, false);
   }
 
   // An option's name, held at its width in semibold (style.css .segment-name: gui/widgets.Segmented.hold_widths).
@@ -1553,7 +1703,11 @@
       group.append(parts.segments);
     } else if (control.kind === "typed") {
       const label = el("div", { class: "control-label" }, control.label);
-      if (!control.inline) group.append(label);                     // inline (Control.inline): on its field's line
+      const sober = !!page.nodes.sober;                             // the commands of its row on its label's line, its picks in its track
+      if (sober && !control.inline) {
+        const beside = (control.beside || []).map((action) => chipButton(action, "slim"));
+        group.append(el("div", { class: "label-line" }, label, el("div", { class: "foot-spring" }), ...beside));
+      } else if (!control.inline) group.append(label);              // inline (Control.inline): on its field's line
       const places = control.decimals || 0;                         // a field of decimals (Control.decimals): "7.52"
       parts.input = el("input", { class: "number" + (places ? " decimal" : ""), type: "text", inputmode: places ? "decimal" : "numeric",
                                   pattern: places ? "[0-9]*[.]?[0-9]*" : "[0-9]*", autocomplete: "off",
@@ -1583,8 +1737,9 @@
       });
       const line = el("div", { class: "typed-line" + (control.inline ? " inline" : "") },
                       ...(control.inline ? [label, el("div", { class: "foot-spring" })] : []),
-                      el("span", { class: "symbol" }, control.symbol), parts.input);
-      for (const action of control.beside || []) line.append(chipButton(action, "beside"));   // Action.beside: at the field's right
+                      ...(sober ? [el("label", { class: "field" }, el("span", { class: "symbol" }, control.symbol), parts.input)]
+                                : [el("span", { class: "symbol" }, control.symbol), parts.input]));
+      if (!sober) for (const action of control.beside || []) line.append(chipButton(action, "beside"));   // Action.beside: at the field's right
       group.append(line);
       if (control.shortcuts) {
         parts.picks = el("div", { class: "segmented picks" });
@@ -1593,7 +1748,7 @@
           parts.picks.append(button);
           return button;
         });
-        if (control.beside && control.beside.length) group.append(el("div", { class: "picks-line" }, parts.picks));   // the line under
+        if (!sober && control.beside && control.beside.length) group.append(el("div", { class: "picks-line" }, parts.picks));   // the line under
         else line.append(parts.picks);
       }
     } else {
@@ -1601,7 +1756,7 @@
       // 0.506"): no label over it (its input keeps the name for assistive technology)
       if (!WIRE.band(control)) group.append(labelLine(control, parts));
       sliderParts(control, parts);
-      group.append(el("div", { class: "slider-line" }, parts.value, parts.input));
+      group.append(el("div", { class: "slider-line" }, ...(page.nodes.sober ? [parts.input, parts.value] : [parts.value, parts.input])));
     }
     page.nodes.controls[control.key] = parts;                       // no line under a control (the owner's: no grey line)
     return group;
@@ -1645,7 +1800,7 @@
       const now = parts.last || control;
       const texts = WIRE.texts(now);
       if (WIRE.tracking(now)) send(true);
-      else if (texts && texts[Number(parts.input.value)] !== undefined) parts.value.textContent = texts[Number(parts.input.value)];
+      else if (texts && texts[Number(parts.input.value)] !== undefined) parts.value.textContent = sliderText(texts[Number(parts.input.value)]);
     });
     parts.input.addEventListener("pointerdown", () => { parts.dragging = true; });
     const release = () => { parts.dragging = false; };
@@ -1656,6 +1811,11 @@
       const now = parts.last || control;
       if (!WIRE.tracking(now) && Number(parts.input.value) !== now.index) send(false);
     });
+  }
+
+  // A slider's text: in the sober look's column the value alone ("θ = 7.4" under "Correlation θ" is 7.4), its label names it.
+  function sliderText(said) {
+    return page.nodes.sober ? said.replace(/^\S+ = /, "") : said;
   }
 
   // The view's band of a bench of more than two inputs, over the figure (gui/lab_views.ViewBand): ONE line of 32 px, its
@@ -1857,6 +2017,10 @@
     nodes.keys.textContent = lab.keys || "";
     if (lab.keys) nodes.canvas.setAttribute("aria-describedby", "figure-keys");
     else nodes.canvas.removeAttribute("aria-describedby");
+    for (const name of ["aria-label", "aria-describedby"]) {         // and the same of the plane the page draws itself
+      Figures.plane.toggleAttribute(name, nodes.canvas.hasAttribute(name));
+      if (nodes.canvas.hasAttribute(name)) Figures.plane.setAttribute(name, nodes.canvas.getAttribute(name));
+    }
     nodes.canvas.style.cursor = WIRE.cursor(lab);
     updateReveal(lab);
     if (lab.table) {
@@ -1900,6 +2064,19 @@
     if (aside) heading.append(el("span", { class: "card-aside", html: aside }));
     const posed = rows.some((row) => row[2] === "goal" || row[2] === "bound");
     rowsNode.classList.toggle("problem", posed);
+    if (posed && page.nodes.sober) {                                // the goal, then what bounds it: the bounds of one word side by side
+      const groups = [];
+      for (const [label, value, kind, tip] of rows) {
+        const one = el("span", { class: "problem-value " + (kind === "goal" ? "goal" : "bound"), html: mathematics(value) });
+        if (tip) setTip(one, tip);
+        if (label || !groups.length) groups.push([label, one]);
+        else groups[groups.length - 1].push(one);
+      }
+      rowsNode.classList.toggle("many", groups.length > 3 || rows.length > 4);
+      rowsNode.classList.toggle("units", rows.some((row) => /\] \S/.test(row[1])));      // bounds with their units are wider
+      rowsNode.replaceChildren(...groups.flatMap(([label, ...values]) => [el("span", { class: "problem-word", html: label }), el("div", { class: "problem-group" }, ...values)]));
+      return;
+    }
     rowsNode.replaceChildren(...rows.map(([label, value, kind, tip]) => {
       const row = posed
         ? el("div", { class: "problem-row" }, el("span", { class: "problem-word", html: label }),
@@ -1966,7 +2143,7 @@
         button.setAttribute("aria-pressed", String(!!control.shortcuts[index].checked));
       });
     } else {
-      parts.value.textContent = control.text;
+      parts.value.textContent = sliderText(control.text);
       const texts = WIRE.texts(control);                            // a band's slider: as wide as its widest text, so that
       if (texts && parts.value.classList.contains("band-value")) {  // nothing moves as it is dragged
         const key = language + "|" + texts.length + "|" + texts[0] + "|" + texts[texts.length - 1];
@@ -2005,12 +2182,13 @@
       setTip(found.short, action.label);
       return;
     }
-    button.hidden = (!action.visible || (found.kind === "chip" && !!WIRE.placed(action))) && found.kind !== "icon";   // a chip
-    button.style.visibility = !action.visible && found.kind === "icon" ? "hidden" : "";                         // placed: its copy
+    const kept = found.kind === "icon" && !page.nodes.sober;      // a transport's icon keeps its room; a chip placed: its copy
+    button.hidden = (!action.visible || (found.kind === "chip" && !!WIRE.placed(action))) && !kept;
+    button.style.visibility = !action.visible && kept ? "hidden" : "";
     button.disabled = !action.enabled;
     if (found.kind === "featured") {
       found.label.textContent = action.label;
-      found.detail.textContent = action.detail;
+      found.detail.textContent = action.detail.replace(/ = /g, "\u00a0=\u00a0");   // a value never parts from its name
       setTip(button, action.tip);
     } else if (found.kind === "icon") {
       button.replaceChildren(icon(action.icon));
@@ -2073,7 +2251,7 @@
   function placeFront(lab) {
     const nodes = page.nodes, front = WIRE.front(lab);
     if (!nodes.front) return;
-    const box = page.layout === "desktop" && front && front.offered && front.box;
+    const box = page.layout === "desktop" && front && front.offered && !WIRE.drawing(page.meta) && front.box;   // the page's own figure shows both
     nodes.front.hidden = !box || !page.meta || !page.meta.width;
     if (nodes.front.hidden) return;
     const [x, top, wide, tall] = box;
@@ -2094,6 +2272,11 @@
     if (!nodes.reveal) return;
     if (page.layout !== "desktop") {                                // a phone: a chip of the dock, while it is offered
       nodes.reveal.hidden = !(reveal && reveal.offered);
+      return;
+    }
+    if (nodes.figureBox.classList.contains("drawing")) {            // the page draws the figure: the style sheet places it
+      nodes.reveal.hidden = !(reveal && reveal.offered);
+      nodes.reveal.style.left = nodes.reveal.style.top = nodes.reveal.style.height = "";
       return;
     }
     const box = reveal && reveal.offered && reveal.box;
@@ -2173,7 +2356,7 @@
     if (!button) return;
     const shown = !!popover && !nodes.card.hidden;
     button.hidden = !shown;
-    if (nodes.rule) nodes.rule.hidden = shown;                      // the button in the rule's place, in step 3
+    if (nodes.rule) nodes.rule.hidden = shown && !nodes.sober;      // the button in the rule's place, in step 3 (sober: under it)
     placeButton();
     if (!shown) {
       closePopover(false);
@@ -2219,7 +2402,7 @@
   // steps 1 and 2.
   function placeButton() {
     const nodes = page.nodes, button = nodes.popButton;
-    if (!button || page.layout !== "desktop" || button.hidden || !nodes.slot || !nodes.slot.isConnected) {
+    if (!button || page.layout !== "desktop" || nodes.sober || button.hidden || !nodes.slot || !nodes.slot.isConnected) {
       if (button) button.style.cssText = "";
       return;
     }
@@ -2541,6 +2724,12 @@
   // on the line Lab.help_line says (CSS pixels from the figure's top: gui/blocks.BlockCard.hold), or on the block's
   // heading where it says HELP_HEADING (the figure keeps no line's end free: the robustness bench's step 3); hidden where
   // the block shows nothing it explains (line null), is not on show, or its figure is not drawn yet.
+  function textWidth(node) {                                        // how wide a line's text is, whatever its box
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return range.getBoundingClientRect().width;
+  }
+
   function placeBlockHelp() {
     const nodes = page.nodes, button = nodes.helpButtons && nodes.helpButtons.block;
     if (!button || page.layout !== "desktop") return;
@@ -2548,12 +2737,20 @@
     const helps = lab ? WIRE.clips(lab) : null;
     const card = helps && helps.places.block && helps.help_line !== null && helps.help_line !== undefined && nodes.blockCards
       ? nodes.blockCards[helps.block] : null;
-    if (!card || card.node.hidden || card.holder.hidden || !card.canvas.width) {
+    const drawn = !!card && !!card.block.drawn;
+    if (!card || card.node.hidden || (drawn ? !card.set.firstChild : card.holder.hidden || !card.canvas.width)) {
       button.hidden = true;
       return;
     }
     if (button.parentNode !== card.node) card.node.append(button);
     button.hidden = false;
+    if (drawn) {                                                    // on the number's line, or at the end of the heading's
+      const line = card.set.querySelector(".set-number") || card.heading;
+      button.classList.toggle("bare", line === card.heading && card.heading.firstChild && textWidth(card.heading) + button.scrollWidth + 12 > card.node.clientWidth);
+      button.style.left = card.node.clientWidth - button.offsetWidth + "px";
+      button.style.top = Math.round(line.offsetTop + (line.offsetHeight - button.offsetHeight) / 2) + "px";
+      return;
+    }
     const right = card.holder.offsetLeft + (parseFloat(card.canvas.style.width) || card.holder.offsetWidth);
     button.style.left = Math.round(right - button.offsetWidth) + "px";
     const middle = helps.help_line === HELP_HEADING ? card.heading.offsetTop + card.heading.offsetHeight / 2
@@ -2834,7 +3031,7 @@
   function clipInk(name) {
     if (!clipInks) clipInks = {};
     if (!(name in clipInks)) {
-      clipInks[name] = getComputedStyle(document.documentElement).getPropertyValue("--palette-" + name.toLowerCase().replace(/_/g, "-")).trim();
+      clipInks[name] = getComputedStyle(document.documentElement).getPropertyValue("--clip-" + name.toLowerCase().replace(/_/g, "-")).trim();
     }
     return clipInks[name];
   }
@@ -3467,6 +3664,14 @@
       card.note.textContent = block.note || "";
       card.note.hidden = !block.note;
       const bare = block.most === 0;
+      card.node.classList.toggle("page-set", !!block.drawn);
+      card.set.hidden = !block.drawn || bare;
+      if (block.drawn) {                                            // the page sets it (column.js): as tall as its content, or the
+        card.holder.hidden = card.bar.hidden = true;                // room left (style.css)
+        card.node.classList.remove("grows");
+        card.node.style.maxHeight = "";
+        continue;
+      }
       const grows = block.most === null || block.most === undefined || block.most > block.least;
       card.holder.hidden = bare;
       card.node.classList.toggle("grows", grows && !bare);
@@ -3482,9 +3687,10 @@
     for (const [key, card] of Object.entries(cards)) card.node.hidden = !order.includes(key);
     nodes.blocks.hidden = !order.length;
     if (nodes.body) nodes.body.classList.toggle("blocked", !!order.length);
-    nodes.blocks.classList.toggle("grows", blocks.some((block) => block.most === null || block.most === undefined || block.most > block.least));
+    nodes.blocks.classList.toggle("grows", blocks.some((block) => block.drawn || block.most === null || block.most === undefined || block.most > block.least));
     for (const key of order) {                                      // a card of a most never taller than its content: its
       const card = cards[key], most = card.block.most;              // margins, heading, note and the figure's most
+      if (card.block.drawn) continue;
       card.node.style.maxHeight = "";
       if (card.node.classList.contains("grows") && most) {
         const style = getComputedStyle(card.node), gap = parseFloat(style.rowGap) || 0;
@@ -3503,8 +3709,9 @@
     const thumb = el("div", { class: "block-thumb" });
     const bar = el("div", { class: "block-scroll", role: "scrollbar", "aria-orientation": "vertical", hidden: true }, thumb);
     const holder = el("div", { class: "block-plot" }, canvas);
-    const node = el("section", { class: "card block", dataset: { key } }, heading, note, holder, bar);
-    const card = { key, node, heading, note, holder, canvas, bar, thumb, block: null, first: 0, wheel: 0 };
+    const set = el("div", { class: "block-set", hidden: true });    // what the page sets itself (column.js), in the figure's place
+    const node = el("section", { class: "card block", dataset: { key } }, heading, note, holder, set, bar);
+    const card = { key, node, heading, note, holder, set, canvas, bar, thumb, block: null, first: 0, wheel: 0 };
     const point = (event) => {
       const box = canvas.getBoundingClientRect();
       return { x: event.clientX - box.left, y: event.clientY - box.top };
@@ -3578,7 +3785,8 @@
     card.bar.setAttribute("aria-valuemax", String(scroll.count - scroll.rows));
     const top = card.holder.offsetTop + scroll.top;
     const high = Math.max(Math.min(scroll.height, card.holder.offsetHeight - scroll.top), 1);
-    card.bar.style.left = (card.node.clientWidth - CARD_MARGIN + (CARD_MARGIN - SCROLL_WIDTH) / 2) + "px";
+    const margin = parseFloat(getComputedStyle(card.node).paddingRight) || 0;          // a card with none (.sober): the column's
+    card.bar.style.left = (card.node.clientWidth - margin + (CARD_MARGIN - SCROLL_WIDTH) / 2) + "px";
     card.bar.style.top = top + "px";
     card.bar.style.height = high + "px";
     placeThumb(card);
@@ -3627,9 +3835,13 @@
   }
 
   // ---------------------------------------------------------------- the figure
-  function drawFigure(meta, pixels) {
-    const nodes = page.nodes;
+  function drawFigure(meta, pixels, others) {
+    const nodes = page.nodes, drawing = WIRE.drawing(meta);
     page.meta = meta;
+    nodes.figureBox.classList.toggle("drawing", !!drawing);        // the page's own canvases, or the bridge's picture
+    nodes.canvas.hidden = !!drawing;
+    if (!drawing) { Figures.node.remove(); Figures.aside.remove(); }
+    if (nodes.band) nodes.band.hidden = !!drawing && page.view.bench.viewed;      // the picture asked for instead: the band again
     let height = (meta.bottom ?? meta.height) - (meta.top ?? 0);
     let width = meta.width;
     if (page.layout === "desktop" || !meta.box) {
@@ -3656,6 +3868,20 @@
         peek(nodes.metrics, !meta.beside);
       }
     }
+    if (drawing) {
+      if (drawing.whole) page.needImage = false;
+      if (Figures.node.parentNode !== nodes.figureBox) nodes.figureBox.append(Figures.node);
+      if (nodes.blocks && Figures.aside.parentNode !== nodes.body) nodes.blocks.after(Figures.aside);
+      if (!nodes.blocks && Figures.aside.parentNode !== Figures.side) Figures.side.append(Figures.aside);
+      const tabbed = drawTabs(meta, true);
+      Figures.turn(tabbed ? page.panel : "", meta.wide);
+      Figures.band(WIRE.part(meta), WIRE.partPixels(others || {}));
+      Figures.show(drawing);
+      const made = Column.show(drawing, cardsOf(drawing));
+      if (page.layout === "desktop" && (made || drawing.whole)) fitSober();     // what the figure puts in the column came
+      startsOn(drawing);
+      return;
+    }
     const canvas = nodes.canvas;
     const whole = width === meta.width && meta.pixel_width && meta.ratio;   // shown at its own density: one pixel drawn on one
     canvas.style.width = (whole ? meta.pixel_width / meta.ratio : width) + "px";      // pixel of the screen, never resampled
@@ -3667,41 +3893,78 @@
       context.putImageData(new ImageData(new Uint8ClampedArray(pixels), meta.pixel_width, meta.pixel_height), 0, 0);
     }
     snap(canvas, whole && meta.ratio === Math.min(window.devicePixelRatio || 1, MOST_RATIO));
-    const panels = meta.panels || [];
-    const switching = panels.length > 0 && page.layout !== "desktop" && !!meta.box;
-    nodes.panels.hidden = !switching;
-    if (!nodes.panels.hidden) {
-      if (!panels.includes(page.panel)) page.panel = panels[0];
-      // each tab its name and a short one (fitTabs shows the short ones where the full ones do not hold the row): a bench
-      // of several responses has its objective space in the place of the 3D view, a simulation drawn its own panel
-      // a bench of robustness (functions.robust): its right card the constraint's scatter at the design in focus, its step 3's
-      // third panel the RDO's steps
-      const robust = !!page.view.bench.robust;
-      const third = text("web.panel.third." + (robust && page.view.bench.step_key === "optimization" ? "rdo" : page.view.bench.step_key));
-      // a simulation drawn names its panel by its drawing (Response.drawing), its short name where the catalog has one
-      const drawn = text("web.panel.sketch." + page.view.bench.drawing);
-      const brief = "web.panel.short.sketch." + page.view.bench.drawing;
-      const drawnShort = (catalogs[language] || {})[brief] !== undefined || catalogs.en[brief] !== undefined ? text(brief) : drawn;
-      const names = { plane: [text("web.panel.plane"), text("web.panel.short.plane")],
-                      space: robust ? [text("web.panel.space.robust"), text("web.panel.space.robust")]
-                        : page.view.bench.many ? [text("lab.pareto.doe.space_title"), text("web.panel.short.objectives")]
-                        : [text("web.panel.space"), text("web.panel.short.space")],
-                      sketch: [drawn, drawnShort],
-                      formulas: [text("web.panel.formulas"), text("web.panel.formulas")], third: [third, third] };
-      const focused = nodes.panels.contains(document.activeElement);   // a tab chosen by the arrows keeps the focus
-      nodes.panels.replaceChildren(...panels.map((panel) => {
-        const [full, short] = names[panel] || [panel, panel];
-        return el("button", {
-          class: "segment" + (panel === page.panel ? " checked" : ""), type: "button", role: "tab", "aria-selected": String(panel === page.panel),
-          onclick: () => { if (panel !== page.panel) { page.panel = panel; ask("render", {}, { transient: true, group: "render" }); } } },
-          el("span", { class: "tab-full" }, full), el("span", { class: "tab-short" }, short));
-      }));
-      rove(nodes.panels);
-      if (focused) refocus(nodes.panels);
-      fitTabs();
-    }
+    const switching = drawTabs(meta, false);
     canvas.dataset.panel = switching ? page.panel : "";
     if (nodes.figureBox.classList.contains("scrolls")) fold(nodes.figureBox, false);   // more below: its edge fades
+  }
+
+  // The tabs of a phone's panels, each its name and a short one; whether there are any. `drawn`: the panels are of the drawing the page
+  // holds (figures.js), so that going from one to another is the page's alone; the scoreboard (PICTURED) is asked for, a picture.
+  function drawTabs(meta, drawn) {
+    const nodes = page.nodes, panels = meta.panels || [];
+    const switching = panels.length > 0 && page.layout !== "desktop" && !!meta.box;
+    nodes.panels.hidden = !switching;
+    if (!switching) return false;
+    if (!panels.includes(page.panel)) page.panel = panels[0];
+    // each tab its name and a short one (fitTabs shows the short ones where the full ones do not hold the row): a bench
+    // of several responses has its objective space in the place of the 3D view, a simulation drawn its own panel
+    // a bench of robustness (functions.robust): its right card the constraint's scatter at the design in focus, its step 3's
+    // third panel the RDO's steps
+    const robust = !!page.view.bench.robust;
+    const step = page.view.bench.step_key, own = drawn || panels.includes(PICTURED);
+    const third = text("web.panel.third." + (step !== "optimization" ? step : robust ? "rdo" : own ? "optimum" : step));
+    const said = (key) => [text(key), text(key)], objectives = [text("lab.pareto.doe.space_title"), text("web.panel.short.objectives")];
+    // a simulation drawn names its panel by its drawing (Response.drawing), its short name where the catalog has one
+    const sketch = text("web.panel.sketch." + page.view.bench.drawing);
+    const brief = "web.panel.short.sketch." + page.view.bench.drawing;
+    const sketchShort = (catalogs[language] || {})[brief] !== undefined || catalogs.en[brief] !== undefined ? text(brief) : sketch;
+    const names = { plane: [text("web.panel.plane"), text("web.panel.short.plane")],
+                    space: own ? [text("web.panel.space"), text("web.panel.short.space")]
+                      : robust ? said("web.panel.space.robust") : page.view.bench.many ? objectives
+                      : [text("web.panel.space"), text("web.panel.short.space")],
+                    sketch: [sketch, sketchShort],
+                    formulas: said("web.panel.formulas"), limits: said("web.panel.limits"), third: [third, third],
+                    profiles: said("web.panel.profiles"), scatter: said("web.panel.space.robust"), objectives,
+                    [PICTURED]: said("web.panel.third.optimization") };
+    const focused = nodes.panels.contains(document.activeElement);   // a tab chosen by the arrows keeps the focus
+    nodes.panels.replaceChildren(...panels.map((panel) => {
+      const [full, short] = names[panel] || [panel, panel];
+      return el("button", {
+        class: "segment" + (panel === page.panel ? " checked" : ""), type: "button", role: "tab", "aria-selected": String(panel === page.panel),
+        onclick: () => turnTo(panel) },
+        el("span", { class: "tab-full" }, full), el("span", { class: "tab-short" }, short));
+    }));
+    rove(nodes.panels);
+    if (focused) refocus(nodes.panels);
+    fitTabs();
+    return true;
+  }
+
+  function turnTo(panel) {                                          // a tab pressed
+    const nodes = page.nodes, was = page.panel;
+    if (panel === was) return;
+    page.panel = panel;
+    if (!nodes.figureBox.classList.contains("drawing") || panel === PICTURED) {
+      ask("render", {}, { transient: true, group: "render" });
+      return;
+    }
+    drawTabs(page.meta, true);
+    Figures.turn(page.panel, page.meta.wide);
+    Column.show({}, cardsOf());                                     // its block measured now that it is on screen
+  }
+
+  // Where the page sets the step's block (column.js): the column's cards on a computer; on a phone the panel "third" of the
+  // drawing, made as the values name them.
+  function cardsOf(drawing) {
+    const nodes = page.nodes;
+    if (nodes.blockCards) return nodes.blockCards;
+    const keys = Column.keys(drawing), cards = nodes.sideCards || {};
+    if (!nodes.sideCards || keys.join() !== Object.keys(cards).join()) {
+      nodes.sideCards = Object.fromEntries(keys.map((key) => [key, cards[key] || { set: el("div", { class: "block-set" }) }]));
+      Figures.side.querySelectorAll(":scope > .block-set").forEach((node) => node.remove());
+      Figures.side.prepend(...Object.values(nodes.sideCards).map((card) => card.set));
+    }
+    return nodes.sideCards;
   }
 
   // A phone's panel tabs, each on one line: their full names while the row holds them, else their short names, else the
@@ -3773,6 +4036,10 @@
     canvas.addEventListener("pointerleave", (event) => {
       if (event.pointerType === "mouse" && !down) ask("pointer", { kind: "leave", touch: false }, { transient: true, group: "move" });
     });
+    wireKeys(canvas);
+  }
+
+  function wireKeys(canvas) {
     canvas.addEventListener("keydown", (event) => {
       canvas.classList.remove("pointed");
       const keys = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", Enter: "enter", " ": "space" };
@@ -3782,6 +4049,23 @@
       }
     });
   }
+
+  // The figure the page draws itself (figures.js) says what the hand did in its own terms: the query point's place, the design
+  // under the mouse, the angle once the 3D view is let go. Its WebGL context lost, the bridge's picture is asked for.
+  wireKeys(Figures.plane);
+  Figures.listen({
+    probe: (u, live, design) => ask(WIRE.op.probe, { u, live, design }, live ? { transient: true, group: "probe" } : {}),
+    basin: (on) => ask(WIRE.op.basin, { on, live: true }),
+    hover: (design, apart) => ask(WIRE.op.hover, { design, apart }, { transient: true, group: "hover" }),
+    place: (u) => ask(WIRE.op.place, { u, live: true }, { transient: true, group: "place" }),
+    look: (key, value, live) => ask(WIRE.op.look, { key, value, live }, live ? { transient: true, group: "look:" + key } : {}),
+    angle: ([elev, azim]) => ask(WIRE.op.angle, { elev, azim }),
+    drawn: (op, ms) => timed(op, ms, true),
+    lost: () => { page.needImage = true; ask("render", {}, { transient: true, group: "render" }); },
+  }, MOST_RATIO);
+
+  // The step's block the page sets itself (column.js): the response of a CoP pressed, a step of the RDO, the competition closed
+  Column.listen((what, value) => (what === "response" ? ask("control", { key: what, value }) : ask(WIRE.op.look, { key: what, value })));
 
   let observer = null, settleTimer = 0;
   function observe(node) {
@@ -4060,11 +4344,15 @@
     language = known(asked) ? asked : known(kept.language) ? kept.language : browserLanguage();
   }
   document.documentElement.lang = htmlLang(language);
-  fetch("texts.json?v=" + BUILD).then((response) => {
+  startEarly();
+  startWorker();
+  const data = (name) => fetch(name + "?v=" + BUILD).then((response) => {
     if (!response.ok) throw new Error(response.status + " " + response.statusText);
     return response.json();
-  }).then((data) => {
-    catalogs = data;
+  });
+  Promise.all([data("texts.json"), data("cover.json").catch(() => null)]).then(([texts, held]) => {
+    catalogs = texts;
+    covers = held;
     start();
   }, (error) => failed("texts.json: " + String(error)));            // said with the page's own few texts
 })();

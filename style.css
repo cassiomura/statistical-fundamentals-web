@@ -12,20 +12,20 @@
  * the sheet, the measures, shared), `.portrait` or `.compact` (landscape) for where they stand; its bar is
  * `.bar.in-bench.phone`; touch targets are 44 px: the phone's part, at the end, has its own sizes (app.js PHONE_*).
  */
-@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=9ba87a870fc9") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=9ba87a870fc9") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=9ba87a870fc9") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v=31856906023c") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v=31856906023c") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v=31856906023c") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the glyphs Selawik lacks (Greek, subscripts, the minus sign, arrows): DejaVu's, as the figure draws them, the
    subscripts lowered under the baseline (build.lower_subscripts); every address stamped ?v=BUILD by web/build.py, the
    preload of index.html the same address */
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=9ba87a870fc9") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=9ba87a870fc9") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v=31856906023c") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v=31856906023c") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
 /* the problem card's serif: matplotlib's own STIXGeneral (regular, italic, bold, bold italic), cut by web/build.py to the
    glyphs the problems of the benches write (build.serif_characters), its licence beside it (fonts/LICENSE_STIX.txt) */
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=9ba87a870fc9") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=9ba87a870fc9") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=9ba87a870fc9") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=9ba87a870fc9") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif.ttf?v=31856906023c") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-italic.ttf?v=31856906023c") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold.ttf?v=31856906023c") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Serif"; src: url("fonts/serif-bold-italic.ttf?v=31856906023c") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
 
 :root {
   --window: var(--theme-deep);
@@ -63,6 +63,7 @@
   --fs-large: 16px;
   --fs-heading: 18px;
   --fs-display: 22px;
+  --fs-number: 32px;               /* the one large number of a step, the CoP in the sober column (the owner's 2026-12-26) */
   /* the radii: a field, a command, a card or a dialog; a pill is round */
   --radius-field: 6px;
   --radius-command: var(--command-radius);
@@ -134,7 +135,7 @@ body.busy { cursor: progress; }
 .pass-mark .icon { width: 62%; height: 62%; }
 
 /* ------------------------------------------------------------------ the loading screen: the five stages, the overall share */
-.loading { position: fixed; inset: 0; display: grid; place-items: center; place-items: safe center; background: var(--surface); padding: 16px;
+.loading { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; place-items: safe center; background: var(--surface); padding: 16px;
            overflow-y: auto; }
 .loading-card { width: min(420px, 100%); }
 .loading-mark { display: block; width: 56px; height: 56px; margin: 0 auto; background: url("icons/app.svg") center / contain no-repeat;
@@ -667,6 +668,467 @@ body.busy { cursor: progress; }
 .bench.desktop .figure-box { overflow: hidden; }
 .figure { display: block; touch-action: none; outline-offset: -2px; }
 .figure.pointed:focus-visible { outline: none; }
+
+/* The figure the page draws itself (figures.js), in the figure's box: the design space on the page, the 3D view on a card */
+.drawn { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr); gap: 20px; }
+.drawn-card { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 6px 0 10px; }
+.drawn-card.raised { padding: 6px 16px 10px; background: #1B232D; }
+/* the drawing of the part, where the bench has one, over the 3D view: the design space keeps the whole height (on a narrow figure, across both) */
+.drawn.banded { grid-template-rows: var(--band) minmax(0, 1fr); row-gap: 10px; }
+.drawn.banded:not(.across) > .drawn-card:first-of-type { grid-column: 1; grid-row: 1 / -1; }
+.drawn-band { grid-column: 2; grid-row: 1; display: block; }
+.drawn.across > .drawn-band { grid-column: 1 / -1; }
+.drawn-band[hidden] { display: none; }
+.drawn-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 36px; }
+.drawn-card h3 { margin: 0; min-width: 0; font-size: var(--fs-large); font-weight: 600; color: var(--text); }
+.drawn-card svg { position: static; flex: none; fill: currentColor; overflow: visible; }
+.drawn-equation { flex: none; display: flex; align-items: center; gap: 1px; min-height: 30px; color: var(--prose); white-space: pre; font-size: var(--fs-large); }
+.drawn-equation button { min-width: 24px; min-height: 28px; padding: 0 3px; border: 0; border-bottom: 1px solid var(--panel-hover); background: none; color: inherit; }
+.drawn-equation button.lit { color: #A9E3EA; border-bottom-color: #A9E3EA; }
+.drawn-equation button:focus-visible, .drawn-measure:focus-visible, .drawn-ask:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.drawn-legend { flex: none; display: flex; flex-wrap: wrap; gap: 0 14px; min-height: 18px; font-size: var(--fs-small); line-height: 18px; color: var(--muted); }
+.drawn-key { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.drawn-key i { flex: none; width: 16px; height: 0; border-top: 2px solid #A9E3EA; }
+.drawn-key .mark-negative { border-top: 2px dashed #C9ADD8; }
+.drawn-key .mark-model { border-top: 1.5px dashed #C9ADD8; }
+.drawn-key .mark-truth { border-top: 1px solid #D5DDE6; }
+.drawn-key .mark-designs, .drawn-key .mark-minimum, .drawn-key .mark-rejected { width: 9px; height: 9px; border: 1px solid #F3F7FB; border-radius: 50%; background: #66B29A; }
+.drawn-key .mark-minimum { border-color: #D5DDE6; background: none; }
+.drawn-key .mark-rejected { border-color: #E8837A; background: none; }
+.drawn-key .mark-one { width: 14px; border-top: 2px solid #5F8C98; }
+.drawn-key .mark-more { width: 14px; border-top: 4px solid #F0AC5F; }
+.drawn-key .mark-none { width: 14px; height: 5px; border: 1px solid #E8837A; }
+.drawn-key .mark-evaluated, .drawn-key .mark-now { width: auto; height: auto; border: 0; font-style: normal; font-size: var(--fs-large); line-height: 14px; color: var(--muted); }
+.drawn-key .mark-evaluated::before, .drawn-key .mark-now::before { content: "+"; }
+.drawn-key .mark-now { color: #FFFFFF; font-weight: 700; }
+.drawn-top { display: contents; }     /* what stands at the top of the 3D card: a phone gives it a panel of its own */
+.drawn-side { display: none; }
+.drawn-hold { position: relative; flex: 1; min-width: 0; min-height: 0; }
+.drawn-hold canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline-offset: -2px; }
+.drawn-views { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.drawn-plane { cursor: crosshair; }
+.drawn-plane.pointed:focus-visible, .drawn-space.pointed:focus-visible { outline: none; }
+.drawn-space { cursor: grab; }
+.drawn-space.grips { cursor: move; }
+.drawn-space.held { cursor: grabbing; }
+.drawn-cannot { position: absolute; inset: 42% 12% auto; margin: 0; text-align: center; color: var(--warning); }
+/* the complements, low and quiet under the map: they never take the design space's room */
+.drawn-strip { flex: none; min-height: 0; margin-top: 4px; font-size: var(--fs-small); line-height: 20px; color: var(--muted); }
+.drawn-strip p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 14px; margin: 0; }
+.drawn-strip.measures { display: flex; flex-wrap: wrap; gap: 0 22px; padding-left: 38px; }
+.drawn-measure { min-height: 26px; padding: 0; border: 0; background: none; color: inherit; font-size: var(--fs-small); text-align: left; }
+.drawn-measure b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.drawn-measure b.kind-error { color: #E8837A; }
+.drawn-measure.lit { color: var(--text); }
+.drawn-lane { display: block; width: 100%; height: 42px; }
+.drawn-ask { min-height: 26px; padding: 0; border: 0; border-bottom: 1px solid var(--panel-hover); background: none; color: var(--prose); font-size: var(--fs-small); line-height: 20px; }
+.drawn-ask[aria-pressed="true"] { color: #A9E3EA; border-bottom-color: #A9E3EA; }
+.drawn-strip output { color: var(--text); font-variant-numeric: tabular-nums; }
+/* a bench of more than two inputs (profiles.js): a low profile per input under the map, and beside each constraint's formula
+   how much of its limit is used, the limit at the bar's middle */
+.drawn-strip.profiles { line-height: 18px; }
+.drawn-profiles { position: relative; }
+.drawn-profiles .drawn-lane { height: clamp(84px, 13vh, 136px); }
+.drawn-profile, .drawn-handle { position: absolute; touch-action: none; }
+.drawn-profile.moves, .drawn-handle { cursor: ew-resize; }
+.drawn-profile.pointed:focus-visible, .drawn-handle.pointed:focus-visible { outline: none; }
+.drawn-profile:focus-visible, .drawn-handle:focus-visible, .drawn-axis:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.drawn-inputs { position: relative; height: 26px; }
+.drawn-input { position: absolute; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 2px; height: 26px; }
+.drawn-named { white-space: nowrap; color: var(--text); font-variant-numeric: tabular-nums; }
+.drawn-axis { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--command-radius); background: none; color: #56667A; }
+.drawn-axis .icon { width: 14px; height: 14px; }
+.drawn-axis[aria-pressed="true"] { background: #222C37; color: var(--text); box-shadow: inset 0 -2px 0 var(--text); }
+.drawn-home { position: absolute; left: 2px; top: 0; color: var(--prose); }
+.drawn-measured { display: flex; flex-wrap: wrap; gap: 0 22px; padding-left: 38px; }
+.drawn[data-own="profiles"] .drawn-chart { display: grid; grid-template-columns: auto 30px minmax(48px, 1fr) minmax(44px, auto); align-items: center; gap: 0 10px; min-height: 24px; color: var(--muted); }
+.drawn-board { display: contents; }
+.drawn-board > :only-child { grid-column: 1 / -1; }
+.drawn-formula { min-width: 0; padding: 3px 0; }
+.drawn-formula svg { display: block; max-width: 100%; }
+.drawn-card .drawn-dash { width: 30px; height: 4px; fill: none; stroke: #E8837A; stroke-width: 1.4; }
+.drawn-used { position: relative; max-width: 200px; height: 3px; background: #303B49; }
+.drawn-used i { position: absolute; left: 0; top: 0; bottom: 0; background: #63C7D2; }
+.drawn-used::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--text); }
+.drawn-board output { font-size: var(--fs-small); text-align: right; white-space: nowrap; color: var(--text); font-variant-numeric: tabular-nums; }
+.drawn-board.past .drawn-used i { background: #E8837A; }
+.drawn-board.past output { color: #E8837A; }
+.drawn[data-own="profiles"] .mark-best { width: 11px; height: 11px; border: 1.6px solid #63C7D2; }
+.drawn-key .mark-dark { width: 14px; height: 10px; border: 1px solid #8A98A8; background: #10151C; }
+.drawn-foot { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 4px 12px; min-height: 30px; }
+.drawn-buttons { flex: none; display: flex; gap: 6px; }
+.drawn-button { min-height: 28px; padding: 0 10px; border: 1px solid #303B49; border-radius: var(--command-radius); background: none; color: var(--prose); font-size: var(--fs-small); }
+.drawn-button[aria-pressed="true"] { background: #222C37; color: var(--text); box-shadow: inset 0 -2px 0 var(--text); }
+.drawn-equation.picks { gap: 0; box-shadow: inset 0 0 0 1px #303B49; border-radius: var(--command-radius); }
+.drawn-equation.picks button { min-width: 44px; border-bottom: 2px solid transparent; color: var(--muted); }
+.drawn-equation.picks button[aria-pressed="true"] { background: #222C37; color: var(--text); border-bottom-color: var(--text); }
+.drawn-key .mark-ringed { width: 10px; height: 10px; border: 1.3px solid #A9E3EA; border-radius: 50%; }
+.drawn-glyph { flex: none; width: 18px; height: 12px; }
+.drawn[data-views="2"] .drawn-views { padding-top: 10px; gap: 6px; }
+.drawn-terms { position: absolute; left: 0; right: 0; top: 0; line-height: 0; pointer-events: none; }
+/* a bench's own drawing in the column (objectives.js): it takes the room the controls and the block leave */
+.card.drawn-aside { flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; min-height: 150px; max-height: 420px; }
+.card.drawn-aside.beside { flex-direction: row; gap: 10px; }
+.drawn-aside[hidden] { display: none; }
+.drawn-panel { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.drawn-panel[hidden] { display: none; }
+.drawn-panel h3 { align-self: flex-start; margin: 0; color: var(--prose); font-size: var(--fs-small); font-weight: 600; line-height: 20px; }
+.drawn-objectives.walks { cursor: ew-resize; }
+.drawn-strip .drawn-better { justify-content: flex-start; min-height: 22px; gap: 0 6px; }
+.drawn-better b { color: var(--text); font-size: var(--fs-body); font-variant-numeric: tabular-nums; }
+.drawn-better.none { visibility: hidden; }
+.drawn-walk { display: flex; align-items: center; gap: 14px; }
+.drawn-walk .slider { max-width: 320px; height: 24px; }
+.drawn-strip.better:has(.drawn-front) { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.drawn-run { flex: 1; min-width: 0; }
+.drawn-steps { color: var(--prose); }
+.drawn-strip .drawn-steps { justify-content: flex-start; }
+.drawn-front { flex: none; border-collapse: collapse; line-height: 20px; font-variant-numeric: tabular-nums; }
+.drawn-front th { padding: 0 0 0 10px; font-weight: 400; text-align: right; white-space: nowrap; }
+.drawn-front th:first-child { padding-left: 0; text-align: left; }
+.drawn-front td { padding: 0 0 0 10px; text-align: right; color: var(--text); font-weight: 600; }
+.drawn-walk.off { visibility: hidden; }
+/* each equation whole on one line, its inputs in white: smaller where the panel is narrower than it, never broken (the owner's 2026-12-26) */
+.drawn-formulas { display: flex; flex-direction: column; gap: 7px; padding: 4px 0 2px; }
+.drawn-formulas[hidden] { display: none; }
+.drawn-formulas p { display: flex; align-items: center; gap: 28px; min-width: 0; margin: 0; line-height: 0; }
+.drawn-formulas svg, .drawn-terms svg { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.drawn-formulas, .drawn-terms, .drawn-formula { color: #B4C0CD; }
+.drawn-card svg .inputs { fill: #FFFFFF; }
+@media (min-height: 860px) { .drawn-formulas { padding: 12px 0 6px; gap: 10px; } .drawn-formula { padding: 8px 0; } }
+.drawn-readout { display: flex; flex-wrap: wrap; gap: 0 18px; min-height: 22px; font-size: var(--fs-small); line-height: 20px; color: var(--muted); }
+.drawn[data-views="2"]:not([data-step="1"]) .drawn-readout { min-height: 42px; align-content: flex-end; }   /* the design under the mouse on a line of its own: the views never move */
+.drawn-readout i { font-family: var(--serif-face); font-size: var(--fs-large); }
+.drawn-readout .hatted { position: relative; }
+.drawn-readout .hatted::after { content: ""; position: absolute; left: calc(56% - 2.5px); top: 0.36em; width: 4px; height: 4px; border: solid currentColor; border-width: 1.1px 0 0 1.1px; transform: scaleY(0.7) rotate(45deg); }
+.drawn-readout .hatted.high::after { left: calc(62% - 2.5px); top: 0.12em; }
+.drawn-readout b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.figure-box.drawing .chip.reveal-chip { top: calc(var(--over, 0px) + 10px); right: 16px; height: 28px; }
+/* a robustness bench's (robust.js): over the 3D view, the histogram of a design's samples, or the scatters of its inputs */
+.drawn[data-own="robust"] .drawn-chart { flex: none; order: -1; display: flex; flex-direction: column; margin-bottom: 6px; }
+.drawn[data-own="robust"] .drawn-chart > h3 { min-height: 36px; padding-right: 104px; line-height: 36px; white-space: nowrap; }
+.drawn[data-own="robust"] .drawn-chart > canvas { display: block; width: 100%; height: clamp(150px, 25vh, 290px); }
+.drawn[data-own="robust"][data-step="1"] .drawn-chart > canvas { height: clamp(96px, 15vh, 170px); }
+.drawn.banded[data-own="robust"] .drawn-chart > canvas { height: clamp(112px, calc(25vh - 0.42 * var(--band)), 250px); }   /* the drawing of the part takes its share */
+.drawn.banded[data-own="robust"][data-step="1"] .drawn-chart > canvas { height: clamp(88px, 13vh, 150px); }
+@media (max-height: 820px) {              /* a low screen: the histogram and the titles give way to the 3D view under them */
+  .drawn.banded[data-own="robust"] .drawn-chart { margin-bottom: 0; }
+  .drawn.banded[data-own="robust"] .drawn-chart > canvas { height: 92px; }
+  .drawn.banded[data-own="robust"][data-step="1"] .drawn-chart > canvas { height: 82px; }
+  .drawn.banded[data-own="robust"] > .raised .drawn-head, .drawn.banded[data-own="robust"] .drawn-chart > h3 { min-height: 30px; line-height: 30px; }
+}
+.robust-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; min-height: 24px; font-size: var(--fs-small); line-height: 24px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.robust-row b { font-size: var(--fs-large); font-weight: 600; color: #A9E3EA; }
+.robust-row.short b, .robust-row .past { color: #E8837A; }
+.drawn-strip.margin p { min-height: 26px; }
+.drawn-strip.margin .drawn-lane { margin-top: 6px; }
+.drawn[data-own="robust"] .drawn-equation.picks { gap: 0; font-size: var(--fs-small); box-shadow: inset 0 0 0 1px #303B49; border-radius: var(--command-radius); }
+.drawn[data-own="robust"] .drawn-equation.picks button { padding: 0 12px; border: 0; color: var(--muted); }
+.drawn[data-own="robust"] .drawn-equation.picks button[aria-pressed="true"] { background: #222C37; color: var(--text); box-shadow: inset 0 -2px 0 var(--text); }
+.robust-measures { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.drawn-key .mark-limit { border-color: #E8837A; }
+.drawn-key .mark-failed, .drawn-key .mark-best, .drawn-key .mark-steps { width: 9px; height: 9px; border: 1.5px solid #E8837A; border-radius: 50%; }
+.drawn-key .mark-best { width: 12px; height: 12px; border-color: #A9E3EA; }
+.drawn-key .mark-steps { border-color: #63C7D2; background: #63C7D2; }
+.drawn-key .mark-past { width: auto; height: auto; border: 0; font-style: normal; line-height: 14px; color: #E8837A; }
+.drawn-key .mark-past::before { content: "\00d7"; }
+.drawn-key .mark-deterministic { width: 8px; height: 8px; border: 1.2px solid #D5DDE6; transform: rotate(45deg); }
+@media (hover: hover) {
+  .drawn-button:hover, .drawn-ask:hover, .drawn-measure:hover, .drawn-axis:hover { color: var(--text); }
+}
+@media (max-height: 760px) {
+  .drawn-card, .drawn-card.raised { padding-top: 2px; padding-bottom: 6px; }
+  .drawn-lane { height: 34px; }
+}
+
+/* the same drawing on a phone (app.js drawTabs, Figures.turn): one panel at a time, as large as the figure's box; what the measures'
+   strip and the dock already hold is not drawn twice. On a tablet (data-room "wide") the design space stands beside the panel chosen */
+.bench.dense.matte { --command-radius: 4px; --radius-command: 9px; --depth-soft: none; --depth-recess: none; --card: #151B24; --set-track: #19222C;
+                     --set-pick: #2C3947; --set-line: #26313D; --set-field: #0C1117; --track: var(--set-track); --chosen: var(--set-pick); }
+.bench.dense.matte .figure-box.drawing { position: relative; }
+.bench.dense .drawn { display: block; }
+.bench.dense .drawn > .drawn-card { position: absolute; inset: 0; display: none; padding: 4px 0; background: none; }
+.bench.dense .drawn:is([data-panel="plane"], [data-panel="profiles"]) > .drawn-card:first-of-type,
+.bench.dense .drawn:is([data-panel="space"], [data-over="true"]) > .drawn-card.raised,
+.bench.dense .drawn:is([data-panel="objectives"], [data-panel="third"]) > .drawn-side { display: flex; }
+.bench.dense .drawn-band { position: absolute; top: 0; left: 0; display: none; max-width: 100%; max-height: 100%; object-fit: contain; object-position: top left; }
+.bench.dense .drawn[data-panel="sketch"] > .drawn-band:not([hidden]) { display: block; }     /* the part's drawing, a panel of its own */
+.bench.dense .drawn[data-room="wide"] { display: grid; }
+.bench.dense .drawn[data-room="wide"] > .drawn-band { position: static; grid-column: 2; grid-row: 1; }
+.bench.dense .drawn[data-room="wide"] > .drawn-card:first-of-type { grid-column: 1; grid-row: 1; }
+.bench.dense .drawn[data-room="wide"] > .drawn-card { position: static; }
+.bench.dense .drawn[data-room="wide"] > .drawn-card:first-of-type { display: flex; }
+.bench.dense .drawn-head { min-height: 30px; }
+.bench.dense .drawn-card h3 { font-size: var(--fs-large); }
+.bench.dense .drawn-head { flex-wrap: wrap; gap: 0 12px; }
+.bench.dense .drawn-legend { gap: 0 12px; }
+.bench.dense .drawn-terms { right: 52px; }     /* clear of the scale's first number */
+.bench.dense .drawn-strip.better:has(.drawn-front) { display: block; }
+.bench.dense .drawn-steps { display: none; }
+.bench.dense .drawn-front { width: 100%; }
+.bench.dense .drawn-walk .slider { flex: 1; max-width: none; height: 44px; }
+.bench.dense :is(.drawn-strip.measures, .drawn-measured, .drawn-home) { display: none; }
+.bench.dense .drawn:not([data-room="wide"])[data-panel="plane"] .drawn-strip.profiles { display: none; }
+.bench.dense .drawn[data-panel="profiles"] > .drawn-card:first-of-type > :not(.drawn-strip) { display: none; }
+.bench.dense .drawn[data-panel="profiles"] .drawn-strip.profiles { flex: 1; display: flex; flex-direction: column; margin: 0; }
+.bench.dense .drawn[data-panel="profiles"] .drawn-profiles { flex: 1; min-height: 0; }
+.bench.dense .drawn[data-panel="profiles"] .drawn-profiles .drawn-lane { position: absolute; inset: 0; height: 100%; }
+.bench.dense .drawn[data-panel="profiles"] .drawn-inputs { height: 0; }
+.bench.dense .drawn[data-panel="profiles"] .drawn-input, .bench.dense .drawn[data-panel="profiles"] .drawn-axis { height: 44px; }
+.bench.dense .drawn[data-panel="profiles"] .drawn-axis { flex: 0 1 44px; min-width: 32px; }
+.bench.dense .drawn-button { padding: 0 9px; }
+.bench.dense .drawn:not([data-room="wide"])[data-panel="space"]:is([data-own="robust"], [data-own="profiles"]) .drawn-top { display: none; }
+.bench.dense .drawn[data-over="true"] > .raised > :not(.drawn-top) { display: none; }
+.bench.dense .drawn[data-over="true"] .drawn-top { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.bench.dense .drawn[data-over="true"][data-own="robust"] .drawn-chart { flex: 1; min-height: 0; margin: 0; }
+.bench.dense .drawn[data-over="true"][data-own="robust"] .drawn-chart > canvas { flex: 1; min-height: 0; height: 0; }
+.bench.dense .drawn[data-own="robust"] .drawn-chart > h3 { min-height: 26px; padding: 0; line-height: 26px; }
+.bench.dense .drawn[data-over="true"][data-own="profiles"] .drawn-chart { grid-template-columns: 30px minmax(48px, 1fr) minmax(44px, auto); gap: 8px 10px; }
+.bench.dense .drawn[data-over="true"][data-own="profiles"] .drawn-formula { grid-column: 1 / -1; padding: 8px 0 0; }
+.bench.dense .drawn-used { max-width: none; }
+.bench.dense :is(.drawn-button, .drawn-ask, .drawn-equation button) { min-height: 44px; }
+.bench.dense .drawn-foot { min-height: 44px; align-items: center; }
+.bench.dense .card.drawn-aside { max-height: none; min-height: 0; padding: 0; background: none; outline: none; box-shadow: none; }
+.bench.dense .drawn[data-panel="objectives"] :is(.block-set, .drawn-panel.agreed) { display: none; }
+.bench.dense .drawn[data-panel="third"] .drawn-panel.space { display: none; }
+.bench.dense .drawn[data-panel="third"] .drawn-aside:not(:has(.agreed:not([hidden]))) { display: none; }
+.bench.dense .drawn-side .set-star { width: 11px; height: 11px; }
+.bench.dense .drawn-side .block-set { flex: 1 1 0; min-height: 0; font-size: var(--fs-body); }
+/* a short screen, and any phone lying down: the map and the 3D views first. The formula says what the map shows; the terms' sum
+   and the table of the front, which the measures say too, leave; two surfaces stand side by side under their formulas */
+@media (max-height: 700px) {
+  .bench.dense .drawn-head:has(.drawn-equation button):not(:has(.picks)) h3 { display: none; }
+  .bench.dense .drawn:is([data-own="front"], [data-own="robust"]) .drawn-strip :is(.drawn-lane, .drawn-front, p:has(+ .drawn-lane) > span:not(.drawn-measure)) { display: none; }
+  .bench.dense .drawn[data-own="front"] .drawn-strip p:not(.drawn-better) { display: none; }
+  .bench.dense .drawn[data-views="2"] .drawn-views { flex-direction: row; gap: 0; padding: 0; }
+  .bench.dense .drawn[data-views="2"] .drawn-views canvas { top: 58px; height: calc(100% - 58px); }
+  .bench.dense .drawn[data-views="2"] .drawn-terms { right: -100%; }
+  .bench.dense .drawn[data-views="2"] .drawn-hold + .drawn-hold .drawn-terms { left: -100%; right: 0; top: 29px; }
+}
+.bench.dense .drawn-strip .robust-measures { display: none; }
+.bench.dense .drawn[data-own="front"] .drawn-side .block-set[data-kind="prognosis"] { flex: none; }
+
+/* the sober look's column (explorers/looks.py: every bench, on a computer; the owner's 2026-12-26): one
+   ground, no card, no outline: a control is a recessed track, what is chosen in it one tone lighter; a command that only
+   helps is its icon and its name; a title of 13 px semibold over each group. What a step says (its table, its CoP, its
+   optimum) is set by the page itself (column.js, .block-set) */
+.bench.sober { --command-radius: 4px; --radius-command: var(--command-radius); --depth-soft: none; --depth-recess: none; --card: #151B24;
+               --set-track: #19222C; --set-pick: #2C3947; --set-line: #26313D; --set-field: #0C1117; }
+.bench.sober .column { outline: none; box-shadow: none; background: var(--palette-sober-column); --track: var(--set-track); --chosen: var(--set-pick);
+                       --track-inset: 3px; --track-radius: 9px; --thumb-radius: 6px; --radius-command: 9px; }
+.bench.desktop.sober .column-head { padding-top: 14px; }
+.bench.desktop.sober .lab-title { margin-bottom: 8px; line-height: 28px; }
+.bench.sober .card { --radius-card: 0; padding: 0; background: none; outline: none; }
+.bench.sober .card-heading, .bench.sober .control-label { color: var(--prose); font-size: var(--fs-small); line-height: 24px; font-weight: 600; letter-spacing: 0; }
+.bench.sober .card-heading { margin-bottom: 2px; }
+.bench.sober .card-aside, .bench.sober .block-note { color: var(--muted); font-size: var(--fs-small); }
+.bench.desktop.sober .card-row { padding: 0; gap: 12px; font-size: var(--fs-small); line-height: 21px; }
+.bench.sober .card-value { color: var(--text); }
+.bench.sober .card-rows.problem { display: grid; grid-template-columns: minmax(68px, max-content) minmax(0, 1fr); column-gap: 8px; row-gap: 6px; align-items: baseline; }
+.bench.sober .problem-word { display: block; width: auto; padding: 0; font-size: var(--fs-small); }
+.bench.sober .problem-group { display: flex; flex-wrap: wrap; gap: 2px 20px; }
+.bench.sober .problem-value { display: block; white-space: nowrap; line-height: 24px; }
+.bench.sober .problem-value.goal { font-size: var(--fs-heading); font-weight: 400; }
+.bench.sober .problem-value.bound { font-size: var(--fs-large); line-height: 22px; }
+.bench.sober .card-rows.problem.many { row-gap: 2px; }
+.bench.sober .card-rows.problem.many .problem-group:has(> :nth-child(3)) { display: grid; grid-template-columns: repeat(2, max-content); }
+.bench.sober .card-rows.problem.many .problem-group > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }   /* the limits on a line, the bounds two by two */
+.bench.sober .card-rows.problem.many.units .problem-group:has(> :nth-child(3)) { margin-left: -76px; column-gap: 12px; }   /* with their units: under the word too */
+.bench.sober .card-rows.problem.many.units .problem-group:has(> :nth-child(3)) > :first-child:nth-last-child(odd) { margin-left: 76px; }
+.bench.sober .card-rows.problem.many .problem-value.bound { font-size: var(--fs-body); line-height: 19px; }
+.bench.sober .rule { margin-top: 0; background: var(--set-line); }
+.bench.desktop.sober .column-body { padding: 12px var(--inset) 8px; gap: 10px; }
+.bench.sober .column-body::-webkit-scrollbar { width: 6px; }
+.bench.sober .column-body::-webkit-scrollbar-thumb { border-radius: var(--command-radius); background: #4A5A6C; }
+.bench.sober .control { gap: 0; }
+.bench.sober .label-line, .bench.sober .label-line.helped:not(.copied) { min-height: 24px; gap: 12px; }
+/* the commands that only help: no ground of their own */
+.bench.desktop.sober .column :is(.chip.help-chip, .chip.slim, .chips .chip, .chip.foot-chip) {
+  min-height: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: var(--command-radius); background: none; box-shadow: none; color: var(--muted); font-size: var(--fs-small); gap: 6px; }
+.bench.sober .column .chip .icon.mark { width: 14px; height: 14px; }
+.bench.sober .column .chip:disabled { color: var(--disabled); }
+.bench.sober .column .chip.help-chip.open { color: var(--accent); }
+.bench.sober .column .chip.help-chip.bare .chip-label { display: none; }
+/* the options: one line of equal tiles, the icon over a name in words, beside a symbol */
+.bench.sober .column .segmented { display: flex; align-self: stretch; gap: 2px; background: var(--set-track); box-shadow: none; }
+.bench.sober .column .segment { flex: 1 0 auto; min-width: 0; min-height: 32px; padding: 0 9px; color: var(--muted); font-size: var(--fs-small); box-shadow: none; }
+.bench.desktop.sober .column-segmented .segment, .bench.desktop.sober .picks .segment { min-height: 32px; }
+.bench.sober .column .segment.checked { background: var(--set-pick); color: var(--text); box-shadow: none; }
+.bench.sober .column-segmented.marked { flex-wrap: nowrap; }
+.bench.sober .column-segmented.marked .segment { padding-inline: 6px; gap: 7px; }
+.bench.sober .column-segmented.marked.over .segment { flex-direction: column; gap: 4px; min-height: 48px; }
+.bench.sober .column-segmented .segment .icon { width: 16px; height: 16px; }
+/* a number typed: its field and its quick picks in one track */
+.bench.sober .typed-line { flex-wrap: nowrap; gap: 2px; padding: 3px; border-radius: var(--radius-command); background: var(--set-track); }
+.bench.sober .typed-line.inline { padding: 0; background: none; }
+.bench.sober .field { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 82px; height: 32px; padding: 0 10px;
+                      border-radius: var(--radius-field); background: var(--set-field); cursor: text; }
+.bench.sober .typed-line:not(.inline) .field { margin-right: 6px; }
+.bench.sober .field:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+.bench.sober .field .symbol { font-family: var(--serif-face); font-size: var(--fs-large); color: var(--muted); }
+.bench.desktop.sober .field .number { flex: 1; width: 100%; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none;
+                                      font-family: var(--face); font-size: var(--fs-large); font-weight: 600; }
+.bench.sober .column .segmented.picks { flex: 1; padding: 0; background: none; }
+.bench.sober .column .picks .segment { padding: 0 4px; font-size: var(--fs-body); }
+/* a slider: a hairline, its value at the right */
+.bench.desktop.sober .column .slider-line { height: 24px; gap: 14px; }
+.bench.sober .column .slider-value { min-width: 46px; text-align: right; font-family: var(--face); font-size: var(--fs-body); font-weight: 600; }
+.bench.sober .slider::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(to right, var(--accent) var(--fill, 0%), #3B4959 var(--fill, 0%)); }
+.bench.sober .slider::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -6px; box-shadow: none; }
+.bench.sober .slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--accent); }
+.bench.sober .slider::-moz-range-track { height: 2px; background: #3B4959; }
+.bench.sober .slider::-moz-range-progress { height: 2px; }
+.bench.sober .slider::-moz-range-thumb { width: 14px; height: 14px; box-shadow: none; }
+/* the best metamodel, one press away */
+.bench.desktop.sober .featured { position: relative; flex: none; min-height: 50px; padding: 7px 2px 7px 34px; gap: 0; border: 0; border-radius: var(--radius-command); background: #15303A; }
+.bench.sober .featured .icon { position: absolute; left: 8px; top: 16px; width: 18px; height: 18px; color: var(--accent); }
+.bench.sober .featured-title { color: #A9E3EA; font-size: var(--fs-body); line-height: 18px; }
+.bench.sober .featured-detail { color: var(--prose); font-size: var(--fs-caption); line-height: 17px; min-height: 17px; white-space: normal; flex: none; }
+.bench.desktop.sober .featured:disabled { background: var(--set-track); }
+/* the run's commands in one track, what it did beside them; a step with one command says what it acts on first */
+.bench.sober .transport { flex-direction: row; align-items: center; gap: 10px; }
+.bench.sober .transport-icons { flex: none; gap: 2px; padding: 3px; border-radius: var(--radius-command); background: var(--set-track); }
+.bench.sober .transport-button { width: 38px; height: 32px; border: 0; border-radius: var(--radius-field); background: none; box-shadow: none; }
+.bench.sober .transport-button:disabled { background: none; }
+.bench.sober .stage-name { font-size: var(--fs-small); line-height: 17px; }
+.bench.sober .transport.alone { min-height: 34px; }
+.bench.sober .transport.alone .stage-name { order: -1; flex: 1; color: var(--prose); font-size: var(--fs-small); }
+.bench.sober .transport.alone .transport-icons { padding: 0; background: none; }
+.bench.sober .transport.alone .transport-button { width: 28px; color: var(--muted); }
+.bench.sober .transport .chips { flex: none; }
+/* step 3's sensitivity, under the rule */
+.bench.desktop.sober .card-command { height: 38px; margin: 12px var(--inset) 0; border: 0; border-radius: var(--radius-command); background: var(--set-track); color: var(--prose); font-size: var(--fs-body); gap: 8px; }
+.bench.desktop.sober .card-command[aria-expanded="true"] { background: var(--set-pick); color: var(--text); }
+.bench.desktop.sober .card-command.disabled { color: var(--disabled); }
+/* the foot */
+.bench.sober .column-foot { padding: 10px var(--inset) 14px; gap: 10px; }
+.bench.sober .column-foot > .status, .bench.sober .column-foot > .filled, .bench.desktop.sober .column .column-foot > .chip.foot-chip { margin-left: 0; }
+.bench.sober .status { font-size: var(--fs-small); line-height: 17px; }
+.bench.desktop.sober .filled { min-height: 46px; border-radius: var(--radius-command); font-size: var(--fs-large); box-shadow: none; }
+.bench.sober .filled.disabled { background: var(--set-track); border-color: var(--set-track); }
+.bench.desktop.sober .foot-links .restore { min-height: 26px; padding: 3px 0; border: 0; border-radius: var(--command-radius); font-size: var(--fs-small); gap: 7px; }
+.bench.sober .restore .icon { width: 14px; height: 14px; }
+.bench.sober .chip.reveal-chip { background: #1B232D; border-color: #303B49; border-radius: var(--command-radius); box-shadow: none; }
+.bench.sober .chip.reveal-chip[aria-pressed="true"] { background: #222C37; box-shadow: inset 0 -2px 0 var(--text); }
+@media (hover: hover) {
+  .bench.desktop.sober .column :is(.chip, .restore):not(:disabled):hover { background: none; color: var(--text); }
+  .bench.sober .transport-button:not(:disabled):hover, .bench.desktop.sober .card-command:not(.disabled):hover { background: #222D39; color: var(--text); }
+  .bench.desktop.sober .featured:not(:disabled):hover { background: #1A3B47; }
+}
+
+/* ------------------------------------------------------------------ a step's block set by the page (column.js) */
+.card.block.page-set { flex: 1 1 auto; gap: 0; }
+.block-set { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; color: var(--prose); font-size: var(--fs-small); }
+.block-set > * { flex: 1 1 auto; min-height: 0; }
+.block-set table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.block-set :is(th, td) { padding: 0; font-weight: 400; text-align: right; white-space: nowrap; }
+.block-set tbody tr :is(th, td):first-child { border-start-start-radius: var(--command-radius); border-end-start-radius: var(--command-radius); }
+.block-set tbody tr :is(th, td):last-child { border-start-end-radius: var(--command-radius); border-end-end-radius: var(--command-radius); }
+.block-set :is(th, .set-star) path { fill: currentColor; }
+.block-set tr.lit > * { background: var(--set-pick); color: var(--text); font-weight: 600; }
+.block-set tr.near > * { background: #3A4A5B; color: var(--text); }
+/* the designs: the headings stay, the rows run under them; the scroll bar in the column's margin */
+.block-set .set-scroll { flex: 1 1 0; min-height: 130px; margin-right: -14px; padding-right: 10px; overflow-y: scroll; overscroll-behavior: contain; scrollbar-width: thin;
+                         scrollbar-color: #4A5A6C transparent; }
+@supports selector(::-webkit-scrollbar) {
+  .block-set .set-scroll { scrollbar-width: auto; scrollbar-color: auto; }
+  .set-scroll::-webkit-scrollbar { width: 4px; }
+  .set-scroll::-webkit-scrollbar-track { margin-top: 30px; }
+  .set-scroll::-webkit-scrollbar-thumb { border-radius: var(--command-radius); background: #4A5A6C; }
+  .set-scroll::-webkit-scrollbar-thumb:hover { background: #6C7D8F; }
+}
+.set-designs { table-layout: fixed; }
+.set-designs th { position: sticky; top: 0; z-index: 1; height: 25px; padding-bottom: 5px; vertical-align: bottom; border-bottom: 1px solid var(--set-line);
+                  color: var(--muted); background: var(--palette-sober-column); }
+.set-designs td { height: 21px; line-height: 21px; }
+.set-designs tr.lit { scroll-margin-top: 30px; }
+.set-designs td:first-child { color: #8494A5; }
+.set-designs tr:is(.lit, .near) td:first-child { color: var(--text); }
+.set-designs td:last-child { padding-right: 6px; line-height: 0; }
+.set-designs i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.set-designs i.failed { background: none; box-shadow: inset 0 0 0 1.4px #E8837A; }
+/* the coefficient of prognosis */
+.set-prognosis { display: flex; flex-direction: column; }
+.set-prognosis > * { flex: none; }
+.set-number { height: 38px; color: var(--text); font-size: var(--fs-number); line-height: 38px; font-variant-numeric: tabular-nums; }
+.set-number b { font-weight: 600; }
+.bench.sober .column .set-cops { margin: 2px 0 8px; }
+.bench.sober .column .set-cops .segment { padding: 0 4px; font-variant-numeric: tabular-nums; }
+.set-number.poor, .bench.sober .column .set-cops .poor { color: var(--warning); }
+.set-number.poor b::before, .set-cops .poor::before { content: "\25b2\00a0"; font-size: var(--fs-heading); }
+.set-bar { height: 4px; border-radius: var(--command-radius); background: var(--set-line); }
+.set-bar i { display: block; height: 4px; border-radius: var(--command-radius); background: var(--accent); }
+.set-cannot { margin: 14px 0 0; color: var(--warning); font-size: var(--fs-small); line-height: 17px; }
+.set-prognosis > .set-check { flex: 1 1 0; min-height: 132px; max-height: 268px; margin-top: 10px; overflow: hidden; }
+.set-check svg { display: block; width: 100%; height: 100%; font-size: var(--fs-caption); }
+.set-check .lines { stroke: var(--set-line); fill: none; }
+.set-check .numbers { fill: #8B9AAB; }
+.set-check .numbers .name { fill: var(--muted); }
+.set-check .same { stroke: #6C7D8F; }
+.set-check .limit { stroke: #E8837A; stroke-width: 1; opacity: 0.7; fill: none; }
+.set-check circle { fill: var(--accent); }
+.set-check circle.near { fill: #FFFFFF; stroke: #10151C; r: 4px; }
+/* the competition of the metamodels */
+.set-contest { display: block; width: 100%; margin-top: 2px; padding: 0; border: 0; background: none; text-align: left; }
+.set-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 3px 8px 6px; border-radius: var(--radius-field); color: var(--muted); font-size: var(--fs-small); line-height: 18px; }
+.set-entry b { font-weight: 400; font-variant-numeric: tabular-nums; }
+.set-entry .set-bar { grid-column: 1 / -1; height: 3px; }
+.set-entry .set-bar i { height: 3px; background: #6C7D8F; }
+.set-entry.lit { background: var(--set-pick); color: var(--text); }
+.set-entry.lit > span { font-weight: 600; }
+.set-entry.lit b { font-weight: 600; }
+.set-entry.lit .set-bar { background: #3B4959; }
+.set-entry.lit .set-bar i { background: var(--accent); }
+/* the optimum, the steps of the RDO */
+.set-optimum thead :is(th, td), .set-rdo thead th { padding-bottom: 3px; border-bottom: 1px solid var(--set-line); color: var(--muted); font-size: var(--fs-small); line-height: 21px; }
+.set-optimum tbody :is(th, td) { height: 24px; font-size: var(--fs-body); }
+.set-optimum tbody th { text-align: left; color: var(--muted); line-height: 0; }
+.set-optimum tbody th svg { margin-right: 5px; }
+.set-optimum small { font-size: var(--fs-small); }
+.set-optimum .value { color: var(--prose); }
+.set-optimum td:nth-child(2) .value { color: var(--text); }
+.set-optimum tr:not(.input) .value { font-weight: 600; }
+.set-optimum .value.unknown, .block-set .unknown { color: #8494A5 !important; font-weight: 400 !important; }
+.set-optimum tr.failed td:nth-child(2) .value { color: #E8837A; }
+.set-star { width: 11px; height: 11px; margin-right: 5px; color: #63C7D2; vertical-align: -1px; }
+.set-ring { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border: 1.2px solid #AAB8C8; border-radius: 50%; }
+.set-foot { display: flex; justify-content: space-between; gap: 10px; margin: 0; padding-top: 6px; border-top: 1px solid var(--set-line); color: var(--muted); font-size: var(--fs-small); line-height: 17px; }
+.set-rdo thead th { font-family: var(--serif-face); font-style: italic; font-size: var(--fs-body); }
+.set-rdo tbody td { height: 24px; }
+.set-rdo tbody td:first-child { color: #8494A5; }
+.set-rdo tbody tr { cursor: pointer; }
+.set-rdo td:last-child { width: 28px; padding-right: 7px; }
+.set-rdo .held { color: var(--ok); }
+.set-rdo .short { color: #E8837A; }
+.set-rdo tbody tr:last-child td { margin-bottom: 4px; }
+.set-answer { margin: 3px 0 0; color: #A9E3EA; font-size: var(--fs-small); line-height: 19px; font-weight: 600; }
+
+/* a column that would scroll (app.js fitSober), and any window as low as a laptop's: the same column, closer */
+.bench.desktop.sober.close .column-body { padding-top: 10px; gap: 6px; }
+.bench.desktop.sober.close .featured { min-height: 44px; padding-block: 4px; }
+.bench.sober.close .featured .icon { top: 13px; }
+.bench.sober.close .column .segmented .segment { min-height: 28px; }
+.bench.sober.close .column .column-segmented.marked.over .segment { min-height: 40px; gap: 2px; }
+.bench.sober.close :is(.label-line, .label-line.helped:not(.copied)) { min-height: 21px; }
+.bench.sober.close :is(.card-heading, .control-label) { line-height: 21px; }
+.bench.desktop.sober.close .column :is(.chip.help-chip, .chip.slim) { min-height: 21px; height: 21px; }
+.bench.sober.close .field { height: 28px; }
+.bench.sober.close .transport-button { height: 28px; }
+.bench.sober.close .set-entry { padding: 0 8px 4px; line-height: 16px; }
+.bench.sober.close .set-contest { margin-top: 0; }
+.bench.sober.close .card-slot { height: auto !important; }           /* what a card of fewer rows leaves goes to the controls */
+.bench.sober.close .set-prognosis > .set-check { min-height: 96px; margin-top: 8px; }
+.bench.sober.close .card.drawn-aside { min-height: 116px; }
+.bench.sober.close .set-optimum tbody :is(th, td) { height: 21px; }
+@media (max-height: 800px) {
+  .bench.desktop.sober .column-head { padding-top: 10px; }
+  .bench.desktop.sober .lab-title { margin-bottom: 4px; }
+  .bench.desktop.sober .card-row { line-height: 19px; }
+  .bench.desktop.sober .column-body { padding-bottom: 4px; gap: 8px; }
+  .bench.sober .column-foot { padding-top: 6px; padding-bottom: 8px; gap: 5px; }
+  .bench.desktop.sober .filled { min-height: 40px; padding-block: 5px; }
+  .bench.desktop.sober .card-command { height: 34px; margin-top: 8px; }
+}
 .figure[data-panel="third"] { touch-action: pan-y; }
 .alert { position: absolute; top: 6px; right: 10px; max-width: 70%; padding: 4px 12px; border-radius: var(--radius-round); font-size: var(--fs-small);
          color: var(--prose); background: var(--track); }
