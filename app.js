@@ -5,9 +5,10 @@
  *
  *   the cover     (the owner's 2026-12-24) no bar: the way back to the portal of the Fundamentals (a true link, portalLink),
  *                 the site's name in two weights, one sentence, and at the right the sound, the site's QR code (a
- *                 computer's alone), the language and About; one line of choices, the track
- *                 (every track of benches.TRACKS, a beta one's "beta" in its name; op "track", remembered by the bridge's
- *                 persist) and Student | Teacher; one panel per bench of the track, its concept and one line, the whole
+ *                 computer's alone), the language and About; one line of choices: at the left the two main ways, the track
+ *                 Mathematics and the command of a track of one bench (cover.direct, "CAE software": it opens at once), and,
+ *                 apart and quieter, the tracks still beta in a group whose name says beta once (op "track", remembered by
+ *                 the bridge's persist); at the right Student | Teacher; one panel per bench of the track, its concept and one line, the whole
  *                 panel opening it: with the bench's own drawing where it has a formula, or, on a track of one part (FEA,
  *                 CFD, EMAG), under a wide panel that opens nothing, with the part drawn once, its name and what "beta"
  *                 warns of; the panel of the next step wears a filled arrow, a bench passed its check, a locked one a
@@ -55,8 +56,8 @@
  * last frame, then again; at the button's right over the figure on the desktop, a sheet over the whole bench on a phone.
  * Escape, a press outside (taken; on the other small window's button it goes through), the button or its close mark
  * close it; one small window at a time.
- * No grey line stands anywhere: why the filled command cannot be pressed is its tooltip, what a verdict lacks the status
- * line's. Every text comes from the catalogs (texts.json); what is kept between visits (the language, the mode, the
+ * Why the filled command cannot be pressed is its tooltip, what a verdict lacks the status line's; where the bench is judged by
+ * gain what to correct stands in words under that line (lab.note). Every text comes from the catalogs (texts.json); what is kept between visits (the language, the mode, the
  * track, the benches a student passed, the sound) is in localStorage; the studies of the visit, in sessionStorage, so that
  * the page loaded again loses none.
  */
@@ -359,6 +360,9 @@
     if (flight || !ready || !pending.length) return;
     const item = pending.shift();
     const request = Object.assign({ op: item.op }, item.args, { size: figureSize(), force: page.needImage || page.needBlocks });
+    const box = page.screen === "bench" && page.nodes.figureBox;
+    const under = box && box.classList.contains("drawing") ? Figures.under() : undefined;     // where the mouse is on the map as the request leaves
+    if (under !== undefined) request.under = under;
     flight = { id: nextId++, item, size: request.size, at: performance.now() };
     clearTimeout(busyTimer);
     busyTimer = setTimeout(() => document.body.classList.add("busy"), BUSY_AFTER);
@@ -368,6 +372,7 @@
   function received(message) {
     clearTimeout(busyTimer);
     document.body.classList.remove("busy");
+    counted(0);
     const done = flight;
     flight = null;
     if (message.pixels) page.needImage = false;
@@ -389,10 +394,32 @@
     pump();
   }
 
+  // The simulations of a costly bench as they are solved ("Simulating 13 of 20"): said in the busy note, at once, for a request
+  // still in flight; on the cover, which has no such note, in one of its own. 0: over, the note says what it always did.
+  function counted(done, total) {
+    let note = document.querySelector(".busy-note");
+    if (!done) {
+      if (note && note.classList.contains("alone")) note.remove();
+      else if (note && note.classList.contains("counting")) Object.assign(note, { textContent: text("web.busy") }).style.marginLeft = "";
+      if (note) note.classList.remove("counting");
+      return;
+    }
+    if (!flight) return;
+    if (!note) document.body.append(note = el("div", { class: "busy-note alone", "aria-hidden": "true" }));
+    const bar = note.parentNode.id === "bar", rest = note.offsetWidth + (parseFloat(note.style.marginLeft) || 0);
+    note.classList.add("counting");
+    note.textContent = total ? text("web.counting", { done, total }) : text("web.counting.open", { done });
+    if (bar) note.style.marginLeft = Math.min(0, rest - note.offsetWidth) + "px";        // wider to its left: the steps never move
+    clearTimeout(busyTimer);
+    document.body.classList.add("busy");
+  }
+
   function timed(op, ms, image) {                                   // how long each answer took: window.sfTimings
     timings.push({ op, ms: Math.round(ms), image });
     if (timings.length > 200) timings.shift();
   }
+
+  const passedOn = () => pending.some((item) => item.op === WIRE.op.hover);     // another design is under the mouse since this answer was asked for
 
   // The query point still held on a figure the page draws: what follows it, nothing else of the view.
   function follow(view, meta, pixels) {
@@ -401,7 +428,7 @@
     if (!page.nodes.figureBox || !page.nodes.figureBox.classList.contains("drawing")) return;
     if (WIRE.part(meta)) Figures.band(WIRE.part(meta), WIRE.partPixels(pixels));     // the place under the mouse, on the drawing of the part
     if (!drawing) return;
-    Figures.show(drawing);
+    Figures.show(drawing, passedOn());
     if (Column.show(drawing, cardsOf(drawing)) && page.layout === "desktop") fitSober();
     startsOn(drawing);
   }
@@ -516,6 +543,7 @@
     else if (message.type === "failed") failed(message.error);
     else if (message.type === "broke") broke(message.error);
     else if (message.type === "reply") received(message);
+    else if (message.type === "count") counted(message.done, message.total);
     else if (message.type === "ready") {
       progress("cover", 0.97);
       ready = true;
@@ -557,8 +585,8 @@
   }
 
   function earlyView() {
-    const kept = load(), words = covers.languages[early.language || language], known = (each) => typeof each === "string" && each in covers.tracks;
-    const track = [early.track, kept.track].find(known) || Object.keys(covers.tracks)[0];
+    const kept = load(), words = covers.languages[early.language || language], known = (each) => typeof each === "string" && each in words.tracks;
+    const track = [early.track, kept.track].find(known) || Object.keys(words.tracks)[0];
     const mode = [early.mode, kept.mode].find((each) => each === "teacher" || each === "student") || "student";
     const passed = (key) => mode === "student" && !!kept.passed && kept.passed[key] === true;
     const cards = words.cards[mode][track][covers.tracks[track].filter(passed).join(" ")];
@@ -566,6 +594,7 @@
     return Object.assign({}, words.view, { mode, cover: Object.assign({}, words.cover, words.modes[mode], about, {
       part: about.part && Object.assign({}, about.part, { picture: covers.pictures[track] }),
       cards: cards.map((card) => Object.assign({}, card, { picture: covers.pictures[card.key] })),
+      direct: words.cover.direct.map((each) => Object.assign({}, each, { passed: passed(each.key) })),
       progress: words.progress[Object.values(covers.tracks).flat().filter(passed).length],
     }) });
   }
@@ -708,7 +737,7 @@
         const style = getComputedStyle(nodes.stage);
         width = nodes.stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
         room = nodes.bench.clientHeight - nodes.phoneRow.offsetHeight - nodes.strip.offsetHeight   // the foot's line, said
-               - (nodes.foot.offsetHeight - nodes.footLine.offsetHeight);                          // or not, is the dock's
+               - (nodes.note.hidden ? nodes.foot.offsetHeight - nodes.footLine.offsetHeight : PHONE_FOOT);     // or not, is the dock's
       } else {
         width = window.innerWidth - 2 * PHONE_GUTTER;
         room = window.innerHeight - bar - PHONE_ROW - PHONE_STRIP - PHONE_FOOT;
@@ -854,7 +883,7 @@
     setTip(home, view.bar.home_tip);
     bar.append(home);
     // on a phone the bench's number gives way (the cover numbers the benches; style.css hides it), its name stays whole
-    const [, number, called] = phone ? /^(\S+)\s+(.*)$/.exec(bench.name) || [null, "", bench.name] : [null, "", bench.name];
+    const [, number, called] = phone ? /^(\d+)\s+(.*)$/.exec(bench.name) || [null, "", bench.name] : [null, "", bench.name];
     const name = el("span", { class: "bar-name bench-name", "aria-label": bench.name },
                     number ? el("span", { class: "bench-number", "aria-hidden": "true" }, number + " ") : null,
                     el("span", { class: "bench-title" }, called));
@@ -922,13 +951,13 @@
     stopHelp();                                                      // the help animations' too, their frames stopped
     const cover = view.cover;
     const focused = document.activeElement;                          // an option chosen by the arrows: the focus stays on its switch
-    const held = [".track-switch", ".mode-switch", ".language"].find((name) => focused && focused.closest && focused.closest(name));
+    const held = [".track-switch", ".beta-switch", ".mode-switch", ".language"].find((name) => focused && focused.closest && focused.closest(name));
     const [first, ...rest] = cover.title.split(" ");
     const head = el("header", { class: "cover-head" }, portalLink(), el("h1", { class: "cover-title" }, first, " ", el("span", {}, rest.join(" "))),
                     el("div", { class: "cover-tools" }, soundButton(view), shareButton(), languageBox(view), aboutButton()),
                     el("p", { class: "lead" }, cover.lead));
-    // the choices: the track at the left ("beta" in the name of a track of benches.BETA), Student | Teacher at the right
-    const tracks = coverSwitch("track-switch", cover.track_label, cover.tracks, cover.track, (key) => ask("track", { track: key }));
+    // the choices: the tracks and the command at the left (trackChoices), Student | Teacher at the right
+    const tracks = trackChoices(cover);
     const modes = coverSwitch("mode-switch", cover.mode_label, cover.modes, view.mode, (key) => ask("mode", { mode: key }));
     setTip(modes, cover.mode_line);                                  // what the mode means
     const panels = el("ul", { class: "panels" + (cover.part ? " short" : "") }, cover.part ? partPanel(cover.part) : null,
@@ -945,18 +974,34 @@
     page.coverShown = true;
     screen.replaceChildren(body);
     page.nodes = { cover: body };
-    const last = panels.querySelector(`[data-bench="${cover.last}"]`);
+    const last = body.querySelector(`[data-bench="${cover.last}"]`);
     if (held) refocus(body.querySelector(held));
     else if (last && document.activeElement === document.body) last.focus({ preventScroll: true });
+  }
+
+  // The choices at the left: the tracks of the benches in panels, the command of each track of one bench (cover.direct: it
+  // opens at once) and, apart and quieter, the tracks still beta, the word said once, in the name of their group.
+  function trackChoices(cover) {
+    const pick = (name, label, options) => coverSwitch(name, label, options, cover.track, (key) => ask("track", { track: key }));
+    const named = el("span", { class: "beta-name", "aria-hidden": "true" }, cover.beta);
+    return el("div", { class: "cover-tracks" }, pick("track-switch", cover.track_label, cover.tracks.filter((each) => !each.beta)),
+              cover.direct.map((each) => {
+                const command = el("button", { class: "direct" + (WIRE.passed(each) ? " passed" : ""), type: "button", "data-bench": each.key,
+                                               onclick: () => ask("open", { bench: each.key }) },
+                                   el("span", {}, each.name), icon(WIRE.passed(each) ? "check" : "go"),
+                                   WIRE.passed(each) ? el("span", { class: "visually-hidden" }, WIRE.passedText(each)) : null);
+                setTip(command, each.tip);
+                return command;
+              }),
+              el("div", { class: "beta-tracks" }, named, pick("beta-switch", cover.beta, cover.tracks.filter((each) => each.beta))));
   }
 
   function coverSwitch(name, label, options, chosen, choose) {
     const box = el("div", { class: "segmented " + name, role: "radiogroup", "aria-label": label });
     for (const item of options) {
       const option = el("button", { class: "segment" + (item.key === chosen ? " checked" : ""), type: "button", role: "radio",
-                                    "aria-checked": String(item.key === chosen), "data-key": item.key, "aria-label": item.label || null,
-                                    onclick: () => { if (item.key !== chosen) choose(item.key); } },
-                        segmentName(item.name), item.beta ? el("small", { "aria-hidden": "true" }, item.beta) : null);
+                                    "aria-checked": String(item.key === chosen), "data-key": item.key, onclick: () => { if (item.key !== chosen) choose(item.key); } },
+                        segmentName(item.name));
       if (item.tip) setTip(option, item.tip);
       box.append(option);
     }
@@ -1240,6 +1285,7 @@
       nodes.blockCards = {};
       body.append(nodes.blocks);
     }
+    nodes.note = el("p", { class: "note", role: "status", hidden: true });      // under it, what to correct, in words (lab.note)
     nodes.status = el("p", { class: "status", role: "status" });   // the verdict; what it lacks, its tooltip (no grey line)
     nodes.filled = null;
     if (lab.filled) {
@@ -1331,7 +1377,7 @@
     nodes.slot = el("div", { class: "card-slot" }, nodes.card);
     nodes.rule = el("div", { class: "rule" });
     const head = el("div", { class: "column-head" }, title, nodes.slot, nodes.rule);
-    const foot = el("div", { class: "column-foot" }, ...nodes.footChips, nodes.status);   // the foot's chips over the verdict
+    const foot = el("div", { class: "column-foot" }, ...nodes.footChips, nodes.status, nodes.note);   // the foot's chips over the verdict
     if (nodes.filled) foot.append(nodes.filled);
     foot.append(nodes.next);
     foot.append(el("div", { class: "foot-links" }, nodes.restore));   // Restore, alone on its row
@@ -1482,7 +1528,7 @@
 
   function phoneFoot(lab) {
     const nodes = page.nodes;
-    nodes.footLine = el("div", { class: "foot-line", dataset: { tap: "tip" } }, nodes.status);
+    nodes.footLine = el("div", { class: "foot-line", dataset: { tap: "tip" } }, nodes.status, " ", nodes.note);
     nodes.restore.setAttribute("aria-label", lab.restore.label);   // its icon alone (style.css): the filled button keeps the room
     nodes.footRow = el("div", { class: "foot-row" }, nodes.filled, nodes.next, nodes.restore);   // "Next bench" in the lab's own place
     return el("div", { class: "column-foot" }, nodes.footLine, nodes.footRow);
@@ -1997,10 +2043,14 @@
       setTip(nodes.stageName, lab.stage);
     }
     // the status line: the verdict ("✓ Bench complete", "✗ Bench not complete") or a result discarded; what the study
-    // lacks (Lab.hint) is its tooltip, never a grey line of its own (gui/lab_views.LabView.show_foot)
+    // lacks (Lab.hint) is its tooltip; on a bench that says it in words (lab.note), the line under it
     nodes.status.textContent = lab.status;
     nodes.status.classList.toggle("ok", lab.status_kind === "ok");
     nodes.status.hidden = !lab.status;
+    nodes.note.textContent = lab.note;
+    nodes.note.hidden = !lab.note;
+    nodes.bench.classList.toggle("noted", !!lab.note);
+    nodes.bench.classList.toggle("worded", lab.worded);             // a low window makes room for the words (style.css)
     setTip(nodes.status, WIRE.statusTip(lab));
     const next = WIRE.next(lab);
     if (nodes.filled && lab.filled) {
@@ -2051,7 +2101,7 @@
       nodes.info.setAttribute("aria-label", lab.card.heading || lab.title);
       nodes.sheet.setAttribute("aria-label", lab.card.heading || lab.title);
       if (nodes.card.hidden) openSheet(false);
-      setTip(nodes.footLine, [lab.status, WIRE.statusTip(lab)].filter(Boolean).join("\n"));
+      setTip(nodes.footLine, [lab.status, lab.note, WIRE.statusTip(lab)].filter(Boolean).join("\n"));
       nodes.bench.classList.toggle("said", !!lab.status);        // its own line in the foot: the dock gives the room
     }
     fitSegments();
@@ -3887,7 +3937,7 @@
       const tabbed = drawTabs(meta, true);
       Figures.turn(tabbed ? page.panel : "", meta.wide);
       Figures.band(WIRE.part(meta), WIRE.partPixels(others || {}));
-      Figures.show(drawing);
+      Figures.show(drawing, passedOn());
       const made = Column.show(drawing, cardsOf(drawing));
       if (page.layout === "desktop" && (made || drawing.whole)) fitSober();     // what the figure puts in the column came
       startsOn(drawing);
@@ -4068,7 +4118,7 @@
     probe: (u, live, design) => ask(WIRE.op.probe, { u, live, design }, live ? { transient: true, group: "probe" } : {}),
     basin: (on) => ask(WIRE.op.basin, { on, live: true }),
     hover: (design, apart) => ask(WIRE.op.hover, { design, apart }, { transient: true, group: "hover" }),
-    place: (u) => ask(WIRE.op.place, { u, live: true }, { transient: true, group: "place" }),
+    place: (u, run) => ask(WIRE.op.place, { u, run, live: true }, { transient: true, group: "place" }),
     look: (key, value, live) => ask(WIRE.op.look, { key, value, live }, live ? { transient: true, group: "look:" + key } : {}),
     angle: ([elev, azim]) => ask(WIRE.op.angle, { elev, azim }),
     drawn: (op, ms) => timed(op, ms, true),

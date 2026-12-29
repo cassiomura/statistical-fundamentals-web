@@ -155,8 +155,13 @@ window.Column = (() => {
     const rows = content.rows.map((one) => row({ class: one.kind }, cell("th", { scope: "row" }, ...said(one.name, 15), one.unit ? make("small", {}, " [" + one.unit + "]") : ""),
       cell("td", {}, ...one.found.flatMap((text, k) => [k ? make("span", { class: "unknown" }, " | ") : "", make("span", { class: "value" + muted(text) }, text)])),
       cell("td", {}, make("span", { class: "value" + muted(one.true) }, one.true))));
-    return { node: make("div", { class: "set-optimum" }, make("table", {}, make("thead", {}, head), make("tbody", {}, ...rows)),
-                        make("p", { class: "set-foot" }, make("span", {}, content.steps[0]), make("span", {}, content.steps[1]))) };
+    const won = content.gained.map(([name, value, kind]) => make("p", { class: "set-foot " + kind }, make("span", {}, name), make("span", {}, value)));
+    // what the study won comes under the rest: in a window too low for the whole column it is brought on screen, once the
+    // column's foot has its new height too
+    const came = won.length ? () => requestAnimationFrame(() => won[won.length - 1].scrollIntoView({ block: "nearest" })) : null;
+    return { came, node: make("div", { class: "set-optimum" }, make("table", {}, make("thead", {}, head), make("tbody", {}, ...rows)),
+                        make("p", { class: "set-foot" }, make("span", {}, content.steps[0]), make("span", {}, content.steps[1])),
+                        ...won) };
   }
 
   // ---------------------------------------------------------------- the steps of the RDO: a press puts one in focus

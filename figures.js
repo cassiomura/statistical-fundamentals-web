@@ -71,10 +71,12 @@ window.Figures = (() => {
 
   let sent = {};                         // the parts of the scene, as they came last
   let scene = null, point = null, hovered = null, on = {}, most = 2;
-  let angle = [30, -57], zoom = 1, before = null;   // the 3D views' turn, and the one "From above" goes back to
+  let home = [30, -57], angle = home, zoom = 1, before = null;   // the 3D views' turn, and the one "From above" goes back to
   let hand = null;                       // where the hand holds the mark, before its values come
   let lit = null;                        // the term of the equation, or the measure, under the mouse or pressed
   let aimed = null;                      // the place under the mouse, away from a design: what the drawing of the part shows
+  let told = null;                       // the last place told, [u, which of the step's own simulations or null]: taken back when the mouse goes
+  let beneath = null;                    // the canvas the mouse was last over
   let cursor = null;                     // the place under the mouse, on a plane whose response is shown
   let still = null;                      // the plane without what follows the hand, drawn once per scene and size
   let waiting = 0, since = 0, moving = 0;
@@ -439,6 +441,7 @@ window.Figures = (() => {
       const [x, y] = at(aimed);
       stroke(ctx, [[x, box.y], [x, box.y + box.h]], "rgba(255, 255, 255, 0.3)", 1, [2, 4]);
       stroke(ctx, [[box.x, y], [box.x + box.w, y]], "rgba(255, 255, 255, 0.3)", 1, [2, 4]);
+      if (told && told[1] !== null) disc(ctx, x, y, 7, null, INK.white, 1.4);           // on a simulation of this step
     }
     if (point.reach) reached(ctx, box, point.reach);
     if (point.flow) flowing(ctx, box, point.flow);
@@ -1085,7 +1088,8 @@ window.Figures = (() => {
     box.hidden = !items.length;
   }
 
-  function show(drawing) {               // the bridge's values: what changed of the scene, the point, the turn
+  // The bridge's values: what changed of the scene, the point, the turn (`moved`: the mouse went over another design since)
+  function show(drawing, moved) {
     const parts = drawing.parts || {};
     if (Object.keys(parts).length) {
       sent = Object.assign(drawing.whole ? {} : sent, parts);
@@ -1097,6 +1101,7 @@ window.Figures = (() => {
     if (parts.signs) legend(legends.plane, scene.signs);
     if (parts.scene) {
       const texts = scene.texts;
+      home = scene.home;
       heads.plane.replaceChildren(...said(texts.plane, 17));
       heads.space.replaceChildren(make("span", {}, ...said(texts.space, 17)));      // one piece: style.css, "read whole"
       legend(legends.space, texts.legend);
@@ -1135,7 +1140,11 @@ window.Figures = (() => {
     }
     if (drawing.point) point = drawing.point;
     if (!holding) hand = null;
-    if ("hovered" in drawing && !holding) hovered = drawing.hovered;
+    if ("hovered" in drawing && !holding && !moved) hovered = drawing.hovered;
+    if (told && told[1] !== null) {      // another run: the mouse is no longer on that simulation
+      const now = (point.simulated || [])[told[1]];
+      if (!now || now[0] !== told[0][0] || now[1] !== told[0][1]) told = [told[0], null];
+    }
     if (drawing.angle && !turning && !moving) angle = drawing.angle;
     if (hovered !== null && hovered >= scene.unit.length) hovered = null;
     read();
@@ -1157,11 +1166,19 @@ window.Figures = (() => {
     drawSoon(performance.now());
     if (on.hover) on.hover(design, !!apart);
   }
-  function aim(u) {                      // the place under the mouse, told where the page has the drawing of the part
-    if (!u && !aimed) return;
+  function aim(u, run = null) {          // the place under the mouse, told where the page has the drawing of the part (`run`: the step's own simulation there)
+    if (!u && !told) return;
+    if (u && run !== null && aimed && told && told[1] === run) return;
     aimed = u;
-    if (on.place) on.place(u);
+    told = u && [u, run];
+    if (on.place) on.place(u, run);
     drawSoon(performance.now());
+  }
+  function away() {                      // the mouse off the canvas it was over
+    beneath = null;
+    if (cursor) { cursor = null; drawSoon(performance.now()); }
+    aim(null);
+    lookAt(null);
   }
   function band(shown, pixels) {         // the drawing of the part over the 3D view (`across`: over both cards, a narrow figure; `alone`: a phone's panel): Python's picture, one pixel on one
     const over = shown && !shown.alone ? shown.height : 0;
@@ -1170,7 +1187,7 @@ window.Figures = (() => {
     node.classList.toggle("banded", over > 0);
     node.classList.toggle("across", over > 0 && !!shown.across);
     if (node.parentElement) node.parentElement.style.setProperty("--over", over ? over + 10 + "px" : "0px");   // "Show f" stays on the 3D card
-    if (!shown) { aimed = null; return; }
+    if (!shown) { aimed = told = null; return; }
     drawing.style.width = shown.pixel_width / shown.ratio + "px";
     drawing.style.height = shown.pixel_height / shown.ratio + "px";
     if (!pixels) return;
@@ -1211,8 +1228,13 @@ window.Figures = (() => {
   plane.addEventListener("pointermove", (event) => {
     if (holding && holding.canvas === plane) moveTo(spot(event), true);
     else if (scene && event.pointerType === "mouse" && plane.box) {
-      const u = spot(event), found = designAt(event);
-      if (!drawing.hidden) aim(found === null && u.every((v) => v >= 0 && v <= 1) ? u : null);
+      beneath = plane;
+      const u = spot(event), all = scene.unit.map((v, i) => ({ i, at: placed(plane.box, v) }));
+      const made = point && point.simulated && !drawing.hidden ? point.simulated : [];             // the step's own simulations, after the designs
+      made.forEach((v) => all.push({ i: all.length, at: placed(plane.box, v) }));
+      const near = nearest(all, local(plane, event)), run = near !== null && near >= scene.unit.length ? near - scene.unit.length : null;
+      const found = run === null ? near : null;
+      if (!drawing.hidden) aim(run !== null ? made[run] : found === null && u.every((v) => v >= 0 && v <= 1) ? u : null, run);
       if (scene.cutgrid) {
         const was = cursor;
         cursor = found === null && u.every((v) => v >= 0 && v <= 1) ? u : null;
@@ -1258,12 +1280,11 @@ window.Figures = (() => {
     };
     step();
   }
-  const HOME = [30, -57];
   above.addEventListener("click", () => {
-    if (angle[0] > 89) carry(before || HOME, zoom);
+    if (angle[0] > 89) carry(before || home, zoom);
     else { before = angle; carry([90, -90], 1); }
   });
-  centre.addEventListener("click", () => carry(HOME, 1));
+  centre.addEventListener("click", () => carry(home, 1));
 
   // The place of the surface under the pointer, from the one the mark is on: Newton's method on the two screen coordinates
   function pick(own, u, [x, y]) {
@@ -1315,6 +1336,7 @@ window.Figures = (() => {
         turnTo(turning.angle[0] + (event.clientY - turning.y) / canvas.clientHeight * 180,
                turning.angle[1] - (event.clientX - turning.x) / canvas.clientWidth * 180, performance.now());
       } else if (scene && event.pointerType === "mouse") {
+        beneath = canvas;
         const at = local(canvas, event);
         canvas.classList.toggle("grips", !!own.handle && Math.hypot(own.handle[0] - at[0], own.handle[1] - at[1]) < HOLD);
         lookAt(nearest(own.marks, at));
@@ -1336,13 +1358,13 @@ window.Figures = (() => {
       zoom = clamp(zoom * clamp(1 - event.deltaY * 0.0012, 0.7, 1.4), NEAREST, CLOSEST);
       drawSoon(performance.now(), "turn");
     }, { passive: false });
-    canvas.addEventListener("dblclick", () => carry(HOME, 1));
+    canvas.addEventListener("dblclick", () => carry(home, 1));
     canvas.addEventListener("keydown", (event) => {
       const way = { ArrowLeft: [0, 5], ArrowRight: [0, -5], ArrowUp: [5, 0], ArrowDown: [-5, 0] }[event.key], large = { "+": 1.1, "=": 1.1, "-": 1 / 1.1 }[event.key];
       if (!way && !large && event.key !== "Home") return;
       event.preventDefault();
       canvas.classList.remove("pointed");
-      if (event.key === "Home") { carry(HOME, 1); return; }
+      if (event.key === "Home") { carry(home, 1); return; }
       if (large) zoom = clamp(zoom * large, NEAREST, CLOSEST);
       turnTo(angle[0] + (way ? way[0] : 0), angle[1] + (way ? way[1] : 0), performance.now());
       if (on.angle) on.angle(angle);
@@ -1351,11 +1373,13 @@ window.Figures = (() => {
   }
   for (const canvas of [plane, ...views.map((view) => view.over)]) {
     canvas.addEventListener("pointerleave", (event) => {
-      if (event.pointerType !== "mouse" || holding || turning) return;
-      if (cursor) { cursor = null; drawSoon(performance.now()); }
-      aim(null);
-      lookAt(null);
+      if (event.pointerType === "mouse" && !holding && !turning) away();
     });
+  }
+  for (const name of ["pointermove", "pointerdown"]) {     // the mouse seen elsewhere: gone, even where no leave was heard
+    document.addEventListener(name, (event) => {
+      if (beneath && event.pointerType === "mouse" && event.target !== beneath && !holding && !turning) away();
+    }, true);
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { faces = still = null; drawSoon(performance.now()); });
 
@@ -1378,7 +1402,8 @@ window.Figures = (() => {
       drawNow();
     },
     extend(kind, module) { owns[kind] = module; },
-    watch(told) { watcher = told; },
+    watch(teller) { watcher = teller; },
+    under: () => (drawing.hidden || holding ? undefined : told),     // where the mouse is on the map, for the drawing of the part
     listen(handlers, ratio) { on = handlers; most = ratio; },
     available() {
       for (const own of views) if (own.painter === null) own.painter = typeof WebGL2RenderingContext === "undefined" ? false : painterOf(own.solid) || false;

@@ -15,7 +15,7 @@
     else if (browser.startsWith("pt")) language = "pt_BR";
     else if (browser.startsWith("es")) language = "es";
   } catch (error) { /* nothing kept */ }
-  fetch("texts.json?v=44b6c65c1155").then((response) => response.json()).then((catalogs) => {
+  fetch("texts.json?v=989af9ff5837").then((response) => response.json()).then((catalogs) => {
     const text = (key, params) => {
       let found = (catalogs[language] || {})[key] ?? catalogs.en[key] ?? "[" + key + "]";
       if (params) found = found.replace(/\{(\w*)\}/g, (whole, name) => (name in params ? String(params[name]) : whole));

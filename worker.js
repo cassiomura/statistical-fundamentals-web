@@ -19,7 +19,8 @@
  * {type: "reply", id, text, meta, pixels, blockPixels} (the view as JSON text, the figure's geometry as JSON text, and
  * its RGBA pixels as a transferred ArrayBuffer, or null when the picture on the page is still the right one; the pixels
  * of each block of the column drawn anew, {key: ArrayBuffer}, transferred too, their geometry in meta.blocks; a step's
- * small window asked for comes the same way, under "popover:" and its key, its geometry in meta.popover).
+ * small window asked for comes the same way, under "popover:" and its key, its geometry in meta.popover); and, while a request
+ * solves the simulations of a costly bench, {type: "count", done, total} as each one ends (bridge.listen; total 0: not known).
  */
 "use strict";
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/";
@@ -84,7 +85,9 @@ async function start(build, keeping) {
     "import faces\n" +
     "faces.register('" + APP_DIR + "/fonts')\n"          // Selawik, before the bridge imports explorers/panels.py
   );
-  bridge = pyodide.pyimport("bridge").Bridge();
+  const module = pyodide.pyimport("bridge");
+  module.listen((done, total) => postMessage({ type: "count", done, total }));
+  bridge = module.Bridge();
 }
 
 // ---------------------------------------------------------------- the libraries' bytecode kept between visits
